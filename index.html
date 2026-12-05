@@ -128,7 +128,7 @@ const LAYERS={
 function setLayer(k){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));LAYERS[k][1].addTo(map);D.layer=k;save();
  $('#layers').innerHTML=Object.entries(LAYERS).map(([key,l])=>'<button data-l="'+key+'" aria-pressed="'+(key===k)+'">'+l[0]+'</button>').join('');
  $('#layers').querySelectorAll('button').forEach(b=>b.onclick=()=>setLayer(b.dataset.l))}
-setLayer(LAYERS[D.layer]?D.layer:'osm');
+setLayer('osm');
 const grp=L.layerGroup().addTo(map);
 const icon=(kind,cls,label)=>L.divIcon({className:'pinw',iconSize:[0,0],html:'<div class="pin k-'+esc(kind||'mark')+' '+(cls||'')+'"><i></i>'+(label?'<span>'+esc(label)+'</span>':'')+'</div>'});
 const mk=(ll,kind,cls,label)=>L.marker(ll,{icon:icon(kind,cls,label),interactive:false,keyboard:false}).addTo(grp);
