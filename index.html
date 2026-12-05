@@ -73,7 +73,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13p
 <section>
   <div id="map" aria-label="玉野市の地図"></div>
   <div class="seg" id="layers"></div>
-  <p class="mapnote">ピンチで拡大・縮小。クイズ中は文字のない「航空写真」か「淡色」がおすすめです（標準地図は施設名が見えます）。</p>
+  <p class="mapnote">ピンチで拡大・縮小。クイズ中は「淡色」がおすすめです（標準地図は施設名が見えます）。</p>
 </section>
 <section class="side" id="side" aria-live="polite"></section>
 </main>
@@ -108,7 +108,7 @@ const TAMANO=[
  T('t17','玉野光南高校','mark','東七区244',34.544971,133.935852)
 ];
 let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!D||!Array.isArray(D.pins))D={layer:'photo',pins:JSON.parse(JSON.stringify(TAMANO))};
+if(!D||!Array.isArray(D.pins))D={layer:'pale',pins:JSON.parse(JSON.stringify(TAMANO))};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('この端末に保存できませんでした（容量不足の可能性）')}};
 function toast(msg,undo){const t=$('#toast');t.innerHTML='<div class="toast"><span>'+esc(msg)+'</span>'+(undo?'<button id="undo">元に戻す</button>':'')+'</div>';
  if(undo)$('#undo').onclick=()=>{undo();t.innerHTML=''};clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000)}
@@ -124,7 +124,7 @@ const LAYERS={
 function setLayer(k){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));LAYERS[k][1].addTo(map);D.layer=k;save();
  $('#layers').innerHTML=Object.entries(LAYERS).map(([key,l])=>'<button data-l="'+key+'" aria-pressed="'+(key===k)+'">'+l[0]+'</button>').join('');
  $('#layers').querySelectorAll('button').forEach(b=>b.onclick=()=>setLayer(b.dataset.l))}
-setLayer(LAYERS[D.layer]?D.layer:'photo');
+setLayer(LAYERS[D.layer]?D.layer:'pale');
 const grp=L.layerGroup().addTo(map);
 const icon=(kind,cls,label)=>L.divIcon({className:'pinw',iconSize:[0,0],html:'<div class="pin k-'+esc(kind||'mark')+' '+(cls||'')+'"><i></i>'+(label?'<span>'+esc(label)+'</span>':'')+'</div>'});
 const mk=(ll,kind,cls,label)=>L.marker(ll,{icon:icon(kind,cls,label),interactive:false,keyboard:false}).addTo(grp);
