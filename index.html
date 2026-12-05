@@ -169,7 +169,7 @@ const LLof=p=>L.latLng(p.lat,p.lon);
 
 function showRes(){const el=$('#res'),r=tab==='quiz'&&Q&&Q.i<Q.list.length?Q.res[Q.i]:null;if(!r){el.hidden=true;return}
  const g=r.to?['ng','時間切れ']:grade(r.m),last=Q.i+1>=Q.list.length;
- el.innerHTML='<div class="v '+g[0]+'">'+(g[0]==='ok'?'○ ':g[0]==='near'?'△ ':'× ')+g[1]+'</div><div class="d">'+(r.to?'正解の位置を確認':'ずれ <b>'+fmt(r.m)+'</b>（'+r.sec+'秒）')+'</div><button id="resnext">'+(last?'結果を見る':'次の問題')+'</button>';
+ el.innerHTML='<div class="v '+g[0]+'">'+(g[0]==='ok'?'○ ':g[0]==='near'?'△ ':'× ')+g[1]+'</div><div class="d">'+(r.to?'正解の位置を確認':'ずれ <b>'+fmt(r.m)+'</b>（'+r.sec+'秒）')+'</div>'+(Q.list[Q.i].hint?'<div class="d" style="margin-top:-4px">所在地：'+esc(Q.list[Q.i].hint)+'</div>':'')+'<button id="resnext">'+(last?'結果を見る':'次の問題')+'</button>';
  el.hidden=false;$('#resnext').onclick=e=>{e.stopPropagation();A['q-next']()}}
 function drawPins(){grp.clearLayers();$('#res').hidden=true;
  if(tab==='quiz'&&Q&&Q.i<Q.list.length&&Q.res[Q.i]){const c=Q.list[Q.i],r=Q.res[Q.i];
@@ -221,9 +221,7 @@ function quizView(){
  let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div>';
  if(Q.mode==='photo'){h+='<img class="photo" alt="出題写真" src="'+esc(c.photo)+'">';h+=r?'<p class="big">'+esc(c.name)+'</p>':'<p class="big">この場所はどこ？</p>'}
  if(!r)return h+'<p>地図をタップして位置を答えてください。</p>'+(c.hint?'<details><summary>ヒント（所在地など）</summary><p>'+esc(c.hint)+'</p></details>':'')+'<div class="row"><button class="btn" data-a="q-end">中断</button></div>';
- const g=r.to?['ng','時間切れ','v-ng']:grade(r.m);
- return h+'<p class="verdict '+g[2]+'">'+g[1]+'</p>'+(r.to?'<p>正解の位置を地図で確認してください。</p>':'<p>正解の位置から <b>'+fmt(r.m)+'</b> ずれ（'+r.sec+'秒）</p>')+(c.hint?'<p class="muted">'+esc(c.hint)+'</p>':'')+(c.approx?'<p class="muted">※この地点は概略位置です。</p>':'')+
- '<div class="row"><button class="btn pri" data-a="q-next">'+(Q.i+1<Q.list.length?'次の問題':'結果を見る')+'</button></div>'}
+ return h}
 
 function editView(){const p=D.pins.find(x=>x.id===E.id);
  return '<h2>'+(p?'地点を編集':'地点を追加')+'</h2>'+(p&&p.approx?'<p class="v-near">この地点は概略位置です。地図で正しい位置をタップして保存してください。</p>':'')+
