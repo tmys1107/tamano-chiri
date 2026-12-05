@@ -22,6 +22,11 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .app{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:12px}.side{order:-1;padding:14px}.side h3{margin-top:12px}}
 body:not(.admin) nav{display:none}body:not(.admin) header{padding-bottom:10px}
+.mapwrap{position:relative}
+#res{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1000;background:rgba(12,15,20,.9);color:#fff;border-radius:14px;padding:10px 16px;text-align:center;min-width:220px;max-width:92%;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#res .v{font-size:26px;font-weight:900;line-height:1.2}#res .v.ok{color:#4fd18f}#res .v.near{color:#ffb547}#res .v.ng{color:#ff6b6b}
+#res .d{font-size:15px;margin:2px 0 8px}#res .d b{font-size:20px}#res button{min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
+.leaflet-tooltip.dist{background:#ffc400;color:#16191f;border:0;font-weight:900;font-size:14px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}.leaflet-tooltip.dist::before{display:none}
 #timer{margin-bottom:8px}.tline{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}.tline b{font-size:22px;color:var(--ink)}.tprog{height:12px;margin:4px 0 0}.tprog b{width:100%;background:var(--ok);transition:width .25s linear}
 #map{height:min(70vh,680px);border:2px solid var(--line);border-radius:12px;cursor:crosshair}
 @media(max-width:600px){#map{height:58vh}}
@@ -74,7 +79,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13p
 <main class="app">
 <section>
   <div id="timer" hidden><div class="tline"><span>残り時間</span><b id="tsec">30秒</b></div><div class="prog tprog"><b id="tbar"></b></div></div>
-  <div id="map" aria-label="玉野市の地図"></div>
+  <div class="mapwrap"><div id="map" aria-label="玉野市の地図"></div><div id="res" hidden></div></div>
   <div class="seg" id="layers"></div>
   <p class="mapnote">ピンチで拡大・縮小。「道路地図（OSM）」と「標準」は店や施設の名前が出るので、答えが見えることがあります。</p>
 </section>
@@ -160,15 +165,20 @@ const grade=m=>m<=200?['ok','正確','v-ok']:m<=500?['near','惜しい','v-near'
 const fmt=m=>m>=1000?(m/1000).toFixed(1)+'km':m+'m';
 const LLof=p=>L.latLng(p.lat,p.lon);
 
-function drawPins(){grp.clearLayers();
+function showRes(){const el=$('#res'),r=tab==='quiz'&&Q&&Q.i<Q.list.length?Q.res[Q.i]:null;if(!r){el.hidden=true;return}
+ const g=r.to?['ng','時間切れ']:grade(r.m),last=Q.i+1>=Q.list.length;
+ el.innerHTML='<div class="v '+g[0]+'">'+(g[0]==='ok'?'○ ':g[0]==='near'?'△ ':'× ')+g[1]+'</div><div class="d">'+(r.to?'正解の位置を確認':'ずれ <b>'+fmt(r.m)+'</b>（'+r.sec+'秒）')+'</div><button id="resnext">'+(last?'結果を見る':'次の問題')+'</button>';
+ el.hidden=false;$('#resnext').onclick=e=>{e.stopPropagation();A['q-next']()}}
+function drawPins(){grp.clearLayers();$('#res').hidden=true;
  if(tab==='quiz'&&Q&&Q.i<Q.list.length&&Q.res[Q.i]){const c=Q.list[Q.i],r=Q.res[Q.i];
-  if(r.g){L.polyline([r.g,LLof(c)],{color:'#ffc400',weight:3,dashArray:'6 6'}).addTo(grp);mk(r.g,'mark','guess','あなた')}mk(LLof(c),c.kind,'',c.name)}
+  if(r.g){L.polyline([r.g,LLof(c)],{color:'#ffc400',weight:3,dashArray:'6 6'}).addTo(grp).bindTooltip(fmt(r.m),{permanent:true,direction:'center',className:'dist'});mk(r.g,'mark','guess','あなた')}mk(LLof(c),c.kind,'',c.name)}
+ showRes()
  if(tab==='edit'){D.pins.forEach(p=>mk(LLof(p),p.kind,p.id===E.id?'sel':'',p.name));if(E.ll)mk(E.ll,'mark','pend','ここ')}
  if(tab==='data')D.pins.forEach(p=>mk(LLof(p),p.kind,'',p.name))}
 
 map.on('click',e=>{const ll=e.latlng;
  if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));$('#timer').hidden=true;const sec=Math.round((Date.now()-Q.t0)/1000);Q.res[Q.i]={g:ll,m,gr:grade(m)[0],sec};record(c,m,grade(m)[0],Q.mode,sec);drawPins();
-  map.fitBounds(L.latLngBounds([ll,LLof(c)]).pad(.4),{maxZoom:17});renderSide()}
+  map.fitBounds(L.latLngBounds([ll,LLof(c)]),{maxZoom:17,paddingTopLeft:[40,130],paddingBottomRight:[40,40]});renderSide()}
  else if(tab==='edit'){E.ll=ll;drawPins();const s=$('#pos');if(s)s.textContent='位置：指定済み（もう一度タップで変更）'}});
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
