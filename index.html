@@ -116,7 +116,8 @@ function toast(msg,undo){const t=$('#toast');t.innerHTML='<div class="toast"><sp
  if(undo)$('#undo').onclick=()=>{undo();t.innerHTML=''};clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000)}
 
 /* 地図 */
-const map=L.map('map',{zoomControl:true,maxZoom:18,minZoom:11}).setView([34.505,133.935],13);
+const HOME=[34.5202778,133.9284391];/* 本署 */
+const map=L.map('map',{zoomControl:true,maxZoom:18,minZoom:11}).setView(HOME,14);
 const att='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>';
 const LAYERS={
  photo:['航空写真',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:att,maxNativeZoom:18,maxZoom:18})],
@@ -152,7 +153,7 @@ map.on('click',e=>{const ll=e.latlng;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startQuiz(mode,list){let pool=list||D.pins;if(mode==='photo')pool=pool.filter(p=>p.photo);
  if(!pool.length){toast(mode==='photo'?'写真つきの地点がありません。「地点の登録」で写真を追加してください。':'地点がありません。');return}
- Q={mode,list:shuffle(pool).slice(0,10),i:0,res:[]};map.setView([34.505,133.935],13);drawPins();renderSide()}
+ Q={mode,list:shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide()}
 
 function renderSide(){side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
 function quizView(){
@@ -206,7 +207,7 @@ function keepForm(fn){const v={n:$('#fn')?.value,k:$('#fk')?.value,h:$('#fh')?.v
 
 const A={
  'q-name':()=>startQuiz('name'),'q-photo':()=>startQuiz('photo'),
- 'q-next':()=>{Q.i++;map.setView([34.505,133.935],13);drawPins();renderSide()},'q-end':()=>{Q=null;drawPins();renderSide()},
+ 'q-next':()=>{Q.i++;map.setView(HOME,14);drawPins();renderSide()},'q-end':()=>{Q=null;drawPins();renderSide()},
  'q-again':()=>startQuiz(Q.mode),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
  'e-new':()=>{E={id:null,ll:null,photo:null};drawPins();renderSide()},
  'e-nophoto':()=>{E.photo=null;keepForm(renderSide)},
