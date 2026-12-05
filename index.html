@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玉野市 地理トレーニング</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151a);--ink:light-dark(#16191f,#eef0f3);--sub:light-dark(#5b6270,#a3aab6);--line:light-dark(#dfe2e7,#2c323b);--panel:light-dark(#f4f5f7,#1b2028);--red:#d3221b;--navy:#173a6b;--yel:#ffc400;--ok:light-dark(#0b7a43,#4fd18f);--warn:light-dark(#a45a00,#ffb547)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:12px max(4vw,16px) 0}
+header h1{margin:0;font-size:clamp(22px,4vw,30px);line-height:1.1;font-weight:900}
+header p{margin:4px 0 8px;font-size:14px;opacity:.92}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:rgba(255,255,255,.16);color:#fff;padding:10px 18px;min-height:44px;border-radius:10px 10px 0 0;font-weight:700}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(70vh,680px);border:2px solid var(--line);border-radius:12px;cursor:crosshair}
+@media(max-width:600px){#map{height:58vh}}
+.mapnote{font-size:13px;color:var(--sub);margin:6px 2px 0}
+.leaflet-marker-icon.pinw{overflow:visible;background:none;border:0}
+.pin{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.pin i{width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.4);background:var(--navy)}
+.pin span{order:-1;margin-bottom:3px;background:rgba(10,14,20,.85);color:#fff;font-size:12px;line-height:1.3;padding:2px 6px;border-radius:6px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.pin.k-hyd i{background:var(--red)}.pin.k-tank i{background:#1f7fd1}.pin.k-fac i{background:#0b7a43}.pin.k-fs i{background:#7a0f0b;border-radius:4px;transform:none}
+.pin.guess i{background:var(--yel)}.pin.sel i{outline:3px solid var(--yel)}.pin.pend i{background:transparent;border:3px dashed var(--yel);box-shadow:none}
+.side{background:var(--panel);border-radius:14px;padding:18px;align-self:start}
+.side h2{font-size:20px;margin:0 0 10px;line-height:1.3}
+.side h3{font-size:16px;margin:18px 0 6px}
+.muted{color:var(--sub);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.big{font-size:clamp(24px,3.4vw,32px);font-weight:900;line-height:1.2;margin:6px 0}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.photo{width:100%;max-height:260px;object-fit:cover;border-radius:10px;display:block;margin:8px 0}
+.verdict{font-size:22px;font-weight:900}.v-ok{color:var(--ok)}.v-near{color:var(--warn)}.v-ng{color:var(--red)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:12px}.prog b{display:block;height:100%;background:var(--red)}
+label.f{display:block;margin-top:10px;font-size:14px;font-weight:700}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+textarea{min-height:90px;resize:vertical}
+ul.list{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+ul.list li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+ul.list button{border:0;background:none;text-align:left;padding:8px 4px;min-height:44px;flex:1}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stat div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}.stat b{display:block;font-size:24px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16191f;color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:2000;max-width:92vw}
+.toast button{background:none;border:0;color:var(--yel);font-weight:700;min-height:36px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button{min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+footer{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13px;color:var(--sub)}footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>玉野市 地理トレーニング</h1>
+  <p>地図をタップして答える、目標物・署所の位置当てクイズ</p>
+  <nav role="tablist">
+    <button role="tab" data-tab="quiz" aria-selected="true">クイズ</button>
+    <button role="tab" data-tab="edit" aria-selected="false">地点の登録</button>
+    <button role="tab" data-tab="data" aria-selected="false">データ</button>
+  </nav>
+</header>
+<main class="app">
+<section>
+  <div id="map" aria-label="玉野市の地図"></div>
+  <div class="seg" id="layers"></div>
+  <p class="mapnote">ピンチで拡大・縮小。クイズ中は文字のない「航空写真」か「淡色」がおすすめです（標準地図は施設名が見えます）。</p>
+</section>
+<section class="side" id="side" aria-live="polite"></section>
+</main>
+<footer>地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（出典：国土地理院）。初期地点の座標は国土地理院の住所検索で住所から求めた値です。消防署所3か所は番地まで特定できず地区の代表点のため、「地点の登録」で正しい位置に直してください。</footer>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const KEY='chiri-tamano-pages-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KINDS={mark:'目標物',fac:'施設',fs:'消防署所',hyd:'消火栓',tank:'防火水槽'};
+const T=(id,name,kind,hint,lat,lon,approx)=>({id,name,kind,hint,lat,lon,approx:!!approx});
+const TAMANO=[
+ T('t01','玉野市消防本部・消防署（本署）','fs','田井2丁目',34.511559,133.933289,1),
+ T('t02','玉野市消防署 西分署','fs','玉原3丁目',34.477753,133.906067,1),
+ T('t03','玉野市消防署 東分署','fs','山田',34.545788,133.985092,1),
+ T('t04','玉野市役所','fac','宇野1丁目27-1',34.49194,133.946457),
+ T('t05','玉野市民病院','fac','宇野2丁目3-1',34.49213,133.94339),
+ T('t06','玉野警察署','fac','宇野1丁目13-1',34.491703,133.94812),
+ T('t07','宇野港管理事務所','mark','宇野1丁目8-9',34.491177,133.949661),
+ T('t08','玉野中央病院','fac','築港1丁目15-3',34.49379,133.949478),
+ T('t09','岡山赤十字玉野病院','fac','築港5丁目16-25',34.4995,133.958832),
+ T('t10','玉野高校','mark','築港3丁目11-1',34.500031,133.947388),
+ T('t11','中谷外科病院','fac','田井3丁目1-20',34.515156,133.945694),
+ T('t12','玉野商工高校','mark','玉6丁目1-1',34.485531,133.93187),
+ T('t13','すこやかセンター','fac','奥玉1丁目18-5',34.487194,133.92276),
+ T('t14','玉野市生涯学習センター（玉野備南高校）','mark','和田4丁目7-1',34.469769,133.916183),
+ T('t15','玉野海洋博物館（渋川マリン水族館）','mark','渋川2丁目6-1',34.45507,133.905762),
+ T('t16','荘内市民センター','fac','用吉1186-1',34.512817,133.894623),
+ T('t17','玉野光南高校','mark','東七区244',34.544971,133.935852)
+];
+let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!Array.isArray(D.pins))D={layer:'photo',pins:JSON.parse(JSON.stringify(TAMANO))};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('この端末に保存できませんでした（容量不足の可能性）')}};
+function toast(msg,undo){const t=$('#toast');t.innerHTML='<div class="toast"><span>'+esc(msg)+'</span>'+(undo?'<button id="undo">元に戻す</button>':'')+'</div>';
+ if(undo)$('#undo').onclick=()=>{undo();t.innerHTML=''};clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000)}
+
+/* 地図 */
+const map=L.map('map',{zoomControl:true,maxZoom:18,minZoom:11}).setView([34.505,133.935],13);
+const att='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>';
+const LAYERS={
+ photo:['航空写真',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:att,maxNativeZoom:18,maxZoom:18})],
+ pale:['淡色',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{attribution:att,maxNativeZoom:18,maxZoom:18})],
+ std:['標準（施設名あり）',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{attribution:att,maxNativeZoom:18,maxZoom:18})]
+};
+function setLayer(k){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));LAYERS[k][1].addTo(map);D.layer=k;save();
+ $('#layers').innerHTML=Object.entries(LAYERS).map(([key,l])=>'<button data-l="'+key+'" aria-pressed="'+(key===k)+'">'+l[0]+'</button>').join('');
+ $('#layers').querySelectorAll('button').forEach(b=>b.onclick=()=>setLayer(b.dataset.l))}
+setLayer(LAYERS[D.layer]?D.layer:'photo');
+const grp=L.layerGroup().addTo(map);
+const icon=(kind,cls,label)=>L.divIcon({className:'pinw',iconSize:[0,0],html:'<div class="pin k-'+esc(kind||'mark')+' '+(cls||'')+'"><i></i>'+(label?'<span>'+esc(label)+'</span>':'')+'</div>'});
+const mk=(ll,kind,cls,label)=>L.marker(ll,{icon:icon(kind,cls,label),interactive:false,keyboard:false}).addTo(grp);
+
+let tab='quiz',Q=null,E={id:null,ll:null,photo:null};
+const side=$('#side');
+const grade=m=>m<=100?['ok','正確','v-ok']:m<=300?['near','惜しい','v-near']:['ng','要復習','v-ng'];
+const fmt=m=>m>=1000?(m/1000).toFixed(1)+'km':m+'m';
+const LLof=p=>L.latLng(p.lat,p.lon);
+
+function drawPins(){grp.clearLayers();
+ if(tab==='quiz'&&Q&&Q.i<Q.list.length&&Q.res[Q.i]){const c=Q.list[Q.i],r=Q.res[Q.i];
+  L.polyline([r.g,LLof(c)],{color:'#ffc400',weight:3,dashArray:'6 6'}).addTo(grp);mk(r.g,'mark','guess','あなた');mk(LLof(c),c.kind,'',c.name)}
+ if(tab==='edit'){D.pins.forEach(p=>mk(LLof(p),p.kind,p.id===E.id?'sel':'',p.name));if(E.ll)mk(E.ll,'mark','pend','ここ')}
+ if(tab==='data')D.pins.forEach(p=>mk(LLof(p),p.kind,'',p.name))}
+
+map.on('click',e=>{const ll=e.latlng;
+ if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));Q.res[Q.i]={g:ll,m,gr:grade(m)[0]};drawPins();
+  map.fitBounds(L.latLngBounds([ll,LLof(c)]).pad(.4),{maxZoom:17});renderSide()}
+ else if(tab==='edit'){E.ll=ll;drawPins();const s=$('#pos');if(s)s.textContent='位置：指定済み（もう一度タップで変更）'}});
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(mode,list){let pool=list||D.pins;if(mode==='photo')pool=pool.filter(p=>p.photo);
+ if(!pool.length){toast(mode==='photo'?'写真つきの地点がありません。「地点の登録」で写真を追加してください。':'地点がありません。');return}
+ Q={mode,list:shuffle(pool).slice(0,10),i:0,res:[]};map.setView([34.505,133.935],13);drawPins();renderSide()}
+
+function renderSide(){side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
+function quizView(){
+ if(!Q){const n=D.pins.length,np=D.pins.filter(p=>p.photo).length;
+  return '<h2>位置当てクイズ</h2><p class="muted">名称や写真が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
+  '<div class="row"><button class="btn pri" data-a="q-name">名称から探す（'+n+'地点）</button><button class="btn" data-a="q-photo">写真から探す（'+np+'地点）</button></div>'+
+  '<h3>使い方のヒント</h3><p class="muted">当務ごとに1回。間違えた地点だけを翌日もう一度やると定着が早いです。</p>'}
+ if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const avg=Math.round(Q.res.reduce((s,r)=>s+r.m,0)/Q.res.length);
+  const miss=Q.list.map((p,i)=>[p,Q.res[i]]).filter(x=>x[1].gr!=='ok');
+  return '<h2>結果</h2><p class="big">平均 '+fmt(avg)+' のずれ</p><div class="stat"><div><b class="v-ok">'+c.ok+'</b>正確</div><div><b class="v-near">'+c.near+'</b>惜しい</div><div><b class="v-ng">'+c.ng+'</b>要復習</div></div>'+
+  (miss.length?'<h3>復習する地点</h3><ul class="list">'+miss.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+fmt(x[1].m)+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')+
+  '<div class="row">'+(miss.length?'<button class="btn pri" data-a="q-miss">間違えた地点だけもう一度</button>':'')+'<button class="btn" data-a="q-again">新しく10問</button><button class="btn" data-a="q-end">最初の画面へ</button></div>'}
+ const c=Q.list[Q.i],r=Q.res[Q.i];
+ let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div><p class="muted">'+(Q.i+1)+' / '+Q.list.length+'問</p>';
+ if(Q.mode==='photo'){h+='<img class="photo" alt="出題写真" src="'+esc(c.photo)+'">';h+=r?'<p class="big">'+esc(c.name)+'</p>':'<p class="big">この場所はどこ？</p>'}
+ else h+='<span class="tag">'+esc(KINDS[c.kind]||'目標物')+'</span><p class="big">'+esc(c.name)+'</p>';
+ if(!r)return h+'<p>地図をタップして位置を答えてください。</p>'+(c.hint?'<details><summary>ヒント（所在地など）</summary><p>'+esc(c.hint)+'</p></details>':'')+'<div class="row"><button class="btn" data-a="q-end">中断</button></div>';
+ const g=grade(r.m);
+ return h+'<p class="verdict '+g[2]+'">'+g[1]+'</p><p>正解の位置から <b>'+fmt(r.m)+'</b> ずれ</p>'+(c.hint?'<p class="muted">'+esc(c.hint)+'</p>':'')+(c.approx?'<p class="muted">※この地点は概略位置です。</p>':'')+
+ '<div class="row"><button class="btn pri" data-a="q-next">'+(Q.i+1<Q.list.length?'次の問題':'結果を見る')+'</button></div>'}
+
+function editView(){const p=D.pins.find(x=>x.id===E.id);
+ return '<h2>'+(p?'地点を編集':'地点を追加')+'</h2>'+(p&&p.approx?'<p class="v-near">この地点は概略位置です。地図で正しい位置をタップして保存してください。</p>':'')+
+ '<p class="muted" id="pos">'+(E.ll?'位置：指定済み（もう一度タップで変更）':'地図をタップして位置を指定')+'</p>'+
+ '<label class="f">名称<input id="fn" value="'+esc(p?p.name:'')+'" placeholder="例：〇〇スーパー、消火栓 No.5"></label>'+
+ '<label class="f">種別<select id="fk">'+Object.entries(KINDS).map(([k,v])=>'<option value="'+k+'"'+((p?p.kind:'mark')===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<label class="f">ヒント・所在地<input id="fh" value="'+esc(p?p.hint:'')+'" placeholder="例：県道沿い、〇〇の向かい"></label>'+
+ '<label class="f">写真（写真クイズ用・任意）<input type="file" id="fp" accept="image/*"></label>'+
+ (E.photo?'<img class="photo" alt="登録写真" src="'+esc(E.photo)+'"><button class="btn" data-a="e-nophoto">写真を外す</button>':'')+
+ '<div class="row"><button class="btn pri" data-a="e-save">保存</button>'+(p?'<button class="btn" data-a="e-del">削除</button><button class="btn" data-a="e-new">新規に切替</button>':'')+'</div>'+
+ '<h3>登録済み（'+D.pins.length+'）</h3><ul class="list">'+D.pins.map(x=>'<li><button data-sel="'+esc(x.id)+'">'+esc(x.name)+'</button><span class="tag">'+esc(KINDS[x.kind]||'目標物')+(x.approx?'・要確認':'')+(x.photo?'・写真':'')+'</span></li>').join('')+'</ul>'}
+
+function dataView(){
+ return '<h2>データ</h2><p class="muted">データはこの端末のブラウザに保存されます。後輩に渡すときはファイルで書き出して送り、相手が読み込みます。</p>'+
+ '<div class="row"><button class="btn pri" data-a="d-dl">ファイルに書き出す</button><button class="btn" data-a="d-copy">コピー</button></div>'+
+ '<label class="f">ファイルから読み込む<input type="file" id="impf" accept=".json,application/json"></label>'+
+ '<label class="f">または貼り付けて読み込む<textarea id="imp" placeholder="コピーしたデータをここに貼り付け"></textarea></label><div class="row"><button class="btn" data-a="d-imp">貼り付けた内容を読み込む</button><button class="btn" data-a="d-reset">初期データに戻す</button></div>'}
+
+function readImg(file,max,cb){const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.82))};
+ im.onerror=()=>toast('画像を読み込めませんでした');im.src=u}
+function clean(p){const lat=+p.lat,lon=+p.lon;if(!(lat>20&&lat<46&&lon>122&&lon<154))return null;
+ return{id:String(p.id||'p'+Date.now()+Math.random()),name:String(p.name||'名称なし').slice(0,80),kind:KINDS[p.kind]?p.kind:'mark',hint:String(p.hint||'').slice(0,200),lat,lon,approx:!!p.approx,
+ photo:typeof p.photo==='string'&&p.photo.startsWith('data:image/')?p.photo:null}}
+function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){toast('データの形式が正しくありません');return}
+ const pins=(o&&Array.isArray(o.pins)?o.pins:[]).map(clean).filter(Boolean);if(!pins.length){toast('地点データが見つかりません');return}
+ const prev=D.pins;D.pins=pins;Q=null;refresh();toast(pins.length+'地点を読み込みました',()=>{D.pins=prev;refresh()})}
+const refresh=()=>{save();drawPins();renderSide()};
+const dump=()=>JSON.stringify({app:'chiri-tamano',pins:D.pins});
+function keepForm(fn){const v={n:$('#fn')?.value,k:$('#fk')?.value,h:$('#fh')?.value};fn();if($('#fn')){$('#fn').value=v.n||'';$('#fk').value=v.k||'mark';$('#fh').value=v.h||''}}
+
+const A={
+ 'q-name':()=>startQuiz('name'),'q-photo':()=>startQuiz('photo'),
+ 'q-next':()=>{Q.i++;map.setView([34.505,133.935],13);drawPins();renderSide()},'q-end':()=>{Q=null;drawPins();renderSide()},
+ 'q-again':()=>startQuiz(Q.mode),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
+ 'e-new':()=>{E={id:null,ll:null,photo:null};drawPins();renderSide()},
+ 'e-nophoto':()=>{E.photo=null;keepForm(renderSide)},
+ 'e-save':()=>{const name=$('#fn').value.trim();if(!name){toast('名称を入力してください');return}if(!E.ll){toast('地図をタップして位置を指定してください');return}
+  const old=D.pins.find(x=>x.id===E.id),moved=!old||map.distance(LLof(old),E.ll)>0.5;
+  const v=clean({id:E.id||'p'+Date.now(),name,kind:$('#fk').value,hint:$('#fh').value.trim(),lat:E.ll.lat,lon:E.ll.lng??E.ll.lon,photo:E.photo,approx:old&&old.approx&&!moved});
+  const i=D.pins.findIndex(x=>x.id===v.id);if(i>=0)D.pins[i]=v;else D.pins.push(v);E={id:null,ll:null,photo:null};refresh();toast('「'+v.name+'」を保存しました')},
+ 'e-del':()=>{const i=D.pins.findIndex(x=>x.id===E.id);if(i<0)return;const old=D.pins.splice(i,1)[0];E={id:null,ll:null,photo:null};refresh();
+  toast('「'+old.name+'」を削除しました',()=>{D.pins.splice(i,0,old);refresh()})},
+ 'd-dl':()=>{const b=new Blob([dump()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
+  const d=new Date();a.download='tamano-chiri-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
+ 'd-copy':async()=>{const s=dump();try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){const t=$('#imp');t.value=s;t.select();toast('自動でコピーできませんでした。下の欄を全選択してコピーしてください。')}},
+ 'd-imp':()=>importText($('#imp').value),
+ 'd-reset':()=>{const prev=D.pins;D.pins=JSON.parse(JSON.stringify(TAMANO));Q=null;refresh();toast('初期データに戻しました',()=>{D.pins=prev;refresh()})}
+};
+function bind(){
+ side.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
+ side.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{const p=D.pins.find(x=>x.id===b.dataset.sel);E={id:p.id,ll:LLof(p),photo:p.photo};drawPins();map.setView(LLof(p),17);renderSide()});
+ const fp=$('#fp');if(fp)fp.onchange=()=>{const f=fp.files[0];if(f)readImg(f,800,u=>{E.photo=u;keepForm(renderSide)})};
+ const fi=$('#impf');if(fi)fi.onchange=()=>{const f=fi.files[0];if(f)f.text().then(importText)};
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));drawPins();renderSide()});
+drawPins();renderSide();
+}
+</script>
+</body>
+</html>
