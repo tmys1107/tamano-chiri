@@ -145,9 +145,9 @@ async function loadStats(){if(!API||!ME)return;try{const j=await apiGet({action:
 async function flush(){if(!API||flushing||!QUEUE.length)return;flushing=true;const batch=QUEUE.slice(0,50);
  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({records:batch})});const j=await r.json();if(j.ok){QUEUE.splice(0,batch.length);ls.set('chiri-queue',QUEUE)}else if(j.error)toast('記録できませんでした：'+j.error)}catch(e){}
  flushing=false;if(QUEUE.length)setTimeout(flush,QUEUE.length>50?500:30000)}
-function record(c,m,gr,mode){
- const s=ST[c.id]||(ST[c.id]={n:0,ok:0,near:0,ng:0,sum:0,name:c.name});s.n++;s[gr]++;s.sum+=m;s.name=c.name;ls.set('chiri-stats',ST);
- if(!API||!ME)return;QUEUE.push({t:Date.now(),name:ME,id:c.id,pin:c.name,kind:KINDS[c.kind]||'',m,gr:{ok:'正確',near:'惜しい',ng:'要復習'}[gr],mode:mode==='photo'?'写真':'名称'});ls.set('chiri-queue',QUEUE);flush()}
+function record(c,m,gr,mode,sec){
+ const s=ST[c.id]||(ST[c.id]={n:0,ok:0,near:0,ng:0,sum:0,d:0,name:c.name});s.n++;s[gr]++;if(m!=null){s.sum+=m;s.d=(s.d||0)+1}s.name=c.name;ls.set('chiri-stats',ST);
+ if(!API||!ME)return;QUEUE.push({t:Date.now(),name:ME,id:c.id,pin:c.name,kind:KINDS[c.kind]||'',m:m==null?'':m,gr:m==null?'時間切れ':{ok:'正確',near:'惜しい',ng:'要復習'}[gr],mode:mode==='photo'?'写真':'名称',sec});ls.set('chiri-queue',QUEUE);flush()}
 const missRate=s=>s&&s.n?(s.ng+s.near*.5)/s.n:null;
 function weakList(){return D.pins.map(p=>[p,ST[p.id]]).filter(x=>x[1]&&x[1].n&&(x[1].ng||x[1].near)).sort((a,b)=>missRate(b[1])-missRate(a[1])||b[1].n-a[1].n).slice(0,5)}
 function pickWeighted(pool,k){const w=pool.map(p=>{const r=missRate(ST[p.id]);return r==null?1.5:.3+3*r});const out=[],ps=pool.slice();
@@ -160,19 +160,25 @@ const LLof=p=>L.latLng(p.lat,p.lon);
 
 function drawPins(){grp.clearLayers();
  if(tab==='quiz'&&Q&&Q.i<Q.list.length&&Q.res[Q.i]){const c=Q.list[Q.i],r=Q.res[Q.i];
-  L.polyline([r.g,LLof(c)],{color:'#ffc400',weight:3,dashArray:'6 6'}).addTo(grp);mk(r.g,'mark','guess','あなた');mk(LLof(c),c.kind,'',c.name)}
+  if(r.g){L.polyline([r.g,LLof(c)],{color:'#ffc400',weight:3,dashArray:'6 6'}).addTo(grp);mk(r.g,'mark','guess','あなた')}mk(LLof(c),c.kind,'',c.name)}
  if(tab==='edit'){D.pins.forEach(p=>mk(LLof(p),p.kind,p.id===E.id?'sel':'',p.name));if(E.ll)mk(E.ll,'mark','pend','ここ')}
  if(tab==='data')D.pins.forEach(p=>mk(LLof(p),p.kind,'',p.name))}
 
 map.on('click',e=>{const ll=e.latlng;
- if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));Q.res[Q.i]={g:ll,m,gr:grade(m)[0]};record(c,m,grade(m)[0],Q.mode);drawPins();
+ if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));const sec=Math.round((Date.now()-Q.t0)/1000);Q.res[Q.i]={g:ll,m,gr:grade(m)[0],sec};record(c,m,grade(m)[0],Q.mode,sec);drawPins();
   map.fitBounds(L.latLngBounds([ll,LLof(c)]).pad(.4),{maxZoom:17});renderSide()}
  else if(tab==='edit'){E.ll=ll;drawPins();const s=$('#pos');if(s)s.textContent='位置：指定済み（もう一度タップで変更）'}});
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const LIMIT=30;let tmr=null;
+function startTimer(){clearInterval(tmr);Q.t0=Date.now();tmr=setInterval(tick,250);tick()}
+function tick(){if(!Q||Q.i>=Q.list.length||Q.res[Q.i]){clearInterval(tmr);return}
+ const left=Math.max(0,LIMIT-(Date.now()-Q.t0)/1000),b=$('#tbar'),t=$('#tsec');
+ if(b){b.style.width=(left/LIMIT*100)+'%';b.style.background=left<=10?'var(--red)':'var(--ok)'}if(t)t.textContent=Math.ceil(left)+'秒';
+ if(left<=0){clearInterval(tmr);const c=Q.list[Q.i];Q.res[Q.i]={g:null,m:null,gr:'ng',to:true,sec:LIMIT};record(c,null,'ng',Q.mode,LIMIT);drawPins();map.setView(LLof(c),16);renderSide()}}
 function startQuiz(mode,list,weak){let pool=list||D.pins;if(mode==='photo')pool=pool.filter(p=>p.photo);
  if(!pool.length){toast(mode==='photo'?'写真つきの地点がありません。「地点の登録」で写真を追加してください。':'地点がありません。');return}
- Q={mode,list:weak?pickWeighted(pool,10):shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide()}
+ Q={mode,list:weak?pickWeighted(pool,10):shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide();startTimer()}
 
 function renderSide(){side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
 function quizView(){
@@ -188,19 +194,19 @@ function quizView(){
   '<h2>位置当てクイズ</h2><p class="muted">地点の名称が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
   '<div class="row"><button class="btn pri" data-a="q-weak">苦手を優先して出題</button><button class="btn" data-a="q-name">ランダムに出題（'+n+'地点）</button></div>'+
   '<h3>自分の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>正確率</div><div><b>'+all.filter(s=>s.n).length+'</b>挑戦した地点</div></div>':'<p class="muted">まだ記録がありません。</p>')+
-  (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+fmt(Math.round(x[1].sum/x[1].n))+'</span></li>').join('')+'</ul>':'')}
- if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const avg=Math.round(Q.res.reduce((s,r)=>s+r.m,0)/Q.res.length);
+  (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+(x[1].d?fmt(Math.round(x[1].sum/x[1].d)):'—')+'</span></li>').join('')+'</ul>':'')}
+ if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const ans=Q.res.filter(r=>!r.to),avg=ans.length?Math.round(ans.reduce((s,r)=>s+r.m,0)/ans.length):null,to=Q.res.length-ans.length;
   const miss=Q.list.map((p,i)=>[p,Q.res[i]]).filter(x=>x[1].gr!=='ok');
-  return '<h2>結果</h2><p class="big">平均 '+fmt(avg)+' のずれ</p><div class="stat"><div><b class="v-ok">'+c.ok+'</b>正確</div><div><b class="v-near">'+c.near+'</b>惜しい</div><div><b class="v-ng">'+c.ng+'</b>要復習</div></div>'+
-  (miss.length?'<h3>復習する地点</h3><ul class="list">'+miss.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+fmt(x[1].m)+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')+
+  return '<h2>結果</h2><p class="big">'+(avg==null?'全問時間切れ':'平均 '+fmt(avg)+' のずれ')+'</p>'+(to?'<p class="muted">時間切れ '+to+'問</p>':'')+'<div class="stat"><div><b class="v-ok">'+c.ok+'</b>正確</div><div><b class="v-near">'+c.near+'</b>惜しい</div><div><b class="v-ng">'+c.ng+'</b>要復習</div></div>'+
+  (miss.length?'<h3>復習する地点</h3><ul class="list">'+miss.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].to?'時間切れ':fmt(x[1].m))+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')+
   '<div class="row">'+(miss.length?'<button class="btn pri" data-a="q-miss">間違えた地点だけもう一度</button>':'')+'<button class="btn" data-a="q-again">新しく10問</button><button class="btn" data-a="q-end">最初の画面へ</button></div>'}
  const c=Q.list[Q.i],r=Q.res[Q.i];
  let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div><p class="muted">'+(Q.i+1)+' / '+Q.list.length+'問</p>';
  if(Q.mode==='photo'){h+='<img class="photo" alt="出題写真" src="'+esc(c.photo)+'">';h+=r?'<p class="big">'+esc(c.name)+'</p>':'<p class="big">この場所はどこ？</p>'}
  else h+='<span class="tag">'+esc(KINDS[c.kind]||'目標物')+'</span><p class="big">'+esc(c.name)+'</p>';
- if(!r)return h+'<p>地図をタップして位置を答えてください。</p>'+(c.hint?'<details><summary>ヒント（所在地など）</summary><p>'+esc(c.hint)+'</p></details>':'')+'<div class="row"><button class="btn" data-a="q-end">中断</button></div>';
- const g=grade(r.m);
- return h+'<p class="verdict '+g[2]+'">'+g[1]+'</p><p>正解の位置から <b>'+fmt(r.m)+'</b> ずれ</p>'+(c.hint?'<p class="muted">'+esc(c.hint)+'</p>':'')+(c.approx?'<p class="muted">※この地点は概略位置です。</p>':'')+
+ if(!r)return h+'<div class="prog" style="height:10px"><b id="tbar" style="width:100%;background:var(--ok)"></b></div><p>地図をタップして位置を答えてください。残り <b id="tsec">'+LIMIT+'秒</b></p>'+(c.hint?'<details><summary>ヒント（所在地など）</summary><p>'+esc(c.hint)+'</p></details>':'')+'<div class="row"><button class="btn" data-a="q-end">中断</button></div>';
+ const g=r.to?['ng','時間切れ','v-ng']:grade(r.m);
+ return h+'<p class="verdict '+g[2]+'">'+g[1]+'</p>'+(r.to?'<p>正解の位置を地図で確認してください。</p>':'<p>正解の位置から <b>'+fmt(r.m)+'</b> ずれ（'+r.sec+'秒）</p>')+(c.hint?'<p class="muted">'+esc(c.hint)+'</p>':'')+(c.approx?'<p class="muted">※この地点は概略位置です。</p>':'')+
  '<div class="row"><button class="btn pri" data-a="q-next">'+(Q.i+1<Q.list.length?'次の問題':'結果を見る')+'</button></div>'}
 
 function editView(){const p=D.pins.find(x=>x.id===E.id);
@@ -233,7 +239,7 @@ function keepForm(fn){const v={n:$('#fn')?.value,k:$('#fk')?.value,h:$('#fh')?.v
 
 const A={
  'q-name':()=>startQuiz('name'),'q-weak':()=>startQuiz('name',null,true),'m-retry':()=>{MEMBERS=null;renderSide();loadMembers()},'m-change':()=>{picking=true;renderSide();if(!MEMBERS)loadMembers()},'m-cancel':()=>{picking=false;renderSide()},'q-photo':()=>startQuiz('photo'),
- 'q-next':()=>{Q.i++;map.setView(HOME,14);drawPins();renderSide()},'q-end':()=>{Q=null;drawPins();renderSide()},
+ 'q-next':()=>{Q.i++;map.setView(HOME,14);drawPins();renderSide();if(Q.i<Q.list.length)startTimer()},'q-end':()=>{clearInterval(tmr);Q=null;drawPins();renderSide()},
  'q-again':()=>startQuiz(Q.mode,null,true),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
  'e-new':()=>{E={id:null,ll:null,photo:null};drawPins();renderSide()},
  'e-nophoto':()=>{E.photo=null;keepForm(renderSide)},
