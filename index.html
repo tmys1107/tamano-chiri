@@ -78,7 +78,6 @@ footer{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13p
 </section>
 <section class="side" id="side" aria-live="polite"></section>
 </main>
-<footer>地図：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>（出典：国土地理院）、© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。初期地点の座標は国土地理院の住所検索で住所から求めた値です。消防署所3か所は番地まで特定できず地区の代表点のため、「地点の登録」で正しい位置に直してください。</footer>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -121,8 +120,8 @@ const HOME=[34.5202778,133.9284391];/* 本署 */
 const map=L.map('map',{zoomControl:true,maxZoom:18,minZoom:11}).setView(HOME,14);
 const att='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>';
 const LAYERS={
- photo:['航空写真',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:att,maxNativeZoom:18,maxZoom:18})],
  osm:['道路地図（OSM）',L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',maxNativeZoom:19,maxZoom:18})],
+ photo:['航空写真',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:att,maxNativeZoom:18,maxZoom:18})],
  pale:['淡色',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{attribution:att,maxNativeZoom:18,maxZoom:18})],
  std:['標準（施設名あり）',L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{attribution:att,maxNativeZoom:18,maxZoom:18})]
 };
