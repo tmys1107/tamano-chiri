@@ -27,6 +27,7 @@ body:not(.admin) nav{display:none}body:not(.admin) header{padding-bottom:10px}
 #res .v{font-size:26px;font-weight:900;line-height:1.2}#res .v.ok{color:#4fd18f}#res .v.near{color:#ffb547}#res .v.ng{color:#ff6b6b}
 #res .d{font-size:15px;margin:2px 0 8px}#res .d b{font-size:20px}#res button{min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
 .leaflet-tooltip.dist{background:#ffc400;color:#16191f;border:0;font-weight:900;font-size:14px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}.leaflet-tooltip.dist::before{display:none}
+#qbar{margin-bottom:6px}#qbar .muted{margin-left:8px}#qname{margin:2px 0 0;font-size:clamp(24px,5vw,32px);font-weight:900;line-height:1.2}
 #timer{margin-bottom:8px}.tline{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}.tline b{font-size:22px;color:var(--ink)}.tprog{height:12px;margin:4px 0 0}.tprog b{width:100%;background:var(--ok);transition:width .25s linear}
 #map{height:min(70vh,680px);border:2px solid var(--line);border-radius:12px;cursor:crosshair}
 @media(max-width:600px){#map{height:58vh}}
@@ -78,6 +79,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px;font-size:13p
 </header>
 <main class="app">
 <section>
+  <div id="qbar" hidden><span class="tag" id="qkind"></span><span class="muted" id="qno"></span><p id="qname"></p></div>
   <div id="timer" hidden><div class="tline"><span>残り時間</span><b id="tsec">30秒</b></div><div class="prog tprog"><b id="tbar"></b></div></div>
   <div class="mapwrap"><div id="map" aria-label="玉野市の地図"></div><div id="res" hidden></div></div>
   <div class="seg" id="layers"></div>
@@ -193,7 +195,9 @@ function startQuiz(mode,list,weak){let pool=list||D.pins;if(mode==='photo')pool=
  if(!pool.length){toast(mode==='photo'?'写真つきの地点がありません。「地点の登録」で写真を追加してください。':'地点がありません。');return}
  Q={mode,list:weak?pickWeighted(pool,10):shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide();startTimer()}
 
-function renderSide(){side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
+function updQ(){const on=tab==='quiz'&&Q&&Q.i<Q.list.length,b=$('#qbar');b.hidden=!on;if(!on)return;const c=Q.list[Q.i];
+ $('#qkind').textContent=KINDS[c.kind]||'目標物';$('#qno').textContent=(Q.i+1)+' / '+Q.list.length+'問';$('#qname').textContent=c.name}
+function renderSide(){updQ();side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
 function quizView(){
  if(API&&(!ME||picking)){
   if(MERR)return '<h2>名前の一覧を読み込めませんでした</h2><p class="muted">電波の状態を確認して、もう一度試してください。</p><div class="row"><button class="btn pri" data-a="m-retry">再読み込み</button></div>';
@@ -214,9 +218,8 @@ function quizView(){
   (miss.length?'<h3>復習する地点</h3><ul class="list">'+miss.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].to?'時間切れ':fmt(x[1].m))+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')+
   '<div class="row">'+(miss.length?'<button class="btn pri" data-a="q-miss">間違えた地点だけもう一度</button>':'')+'<button class="btn" data-a="q-again">新しく10問</button><button class="btn" data-a="q-end">最初の画面へ</button></div>'}
  const c=Q.list[Q.i],r=Q.res[Q.i];
- let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div><p class="muted">'+(Q.i+1)+' / '+Q.list.length+'問</p>';
+ let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div>';
  if(Q.mode==='photo'){h+='<img class="photo" alt="出題写真" src="'+esc(c.photo)+'">';h+=r?'<p class="big">'+esc(c.name)+'</p>':'<p class="big">この場所はどこ？</p>'}
- else h+='<span class="tag">'+esc(KINDS[c.kind]||'目標物')+'</span><p class="big">'+esc(c.name)+'</p>';
  if(!r)return h+'<p>地図をタップして位置を答えてください。</p>'+(c.hint?'<details><summary>ヒント（所在地など）</summary><p>'+esc(c.hint)+'</p></details>':'')+'<div class="row"><button class="btn" data-a="q-end">中断</button></div>';
  const g=r.to?['ng','時間切れ','v-ng']:grade(r.m);
  return h+'<p class="verdict '+g[2]+'">'+g[1]+'</p>'+(r.to?'<p>正解の位置を地図で確認してください。</p>':'<p>正解の位置から <b>'+fmt(r.m)+'</b> ずれ（'+r.sec+'秒）</p>')+(c.hint?'<p class="muted">'+esc(c.hint)+'</p>':'')+(c.approx?'<p class="muted">※この地点は概略位置です。</p>':'')+
