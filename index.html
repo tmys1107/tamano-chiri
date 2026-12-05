@@ -134,6 +134,25 @@ const icon=(kind,cls,label)=>L.divIcon({className:'pinw',iconSize:[0,0],html:'<d
 const mk=(ll,kind,cls,label)=>L.marker(ll,{icon:icon(kind,cls,label),interactive:false,keyboard:false}).addTo(grp);
 
 let tab='quiz',Q=null,E={id:null,ll:null,photo:null};
+
+/* 学習記録（Googleスプレッドシート連携）。APIが空なら記録なしで動く */
+const API='';
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let ME=ls.get('chiri-me',''),MEMBERS=null,MERR=false,ST=ls.get('chiri-stats',{}),QUEUE=ls.get('chiri-queue',[]),flushing=false,picking=false;
+async function apiGet(params){const r=await fetch(API+'?'+new URLSearchParams(params));return r.json()}
+async function loadMembers(){if(!API)return;MERR=false;try{const j=await apiGet({action:'members'});MEMBERS=Array.isArray(j.members)?j.members.map(String):[]}catch(e){MERR=true}renderSide()}
+async function loadStats(){if(!API||!ME)return;try{const j=await apiGet({action:'stats',name:ME});if(j&&j.stats){ST=j.stats;ls.set('chiri-stats',ST);if(tab==='quiz'&&!Q)renderSide()}}catch(e){}}
+async function flush(){if(!API||flushing||!QUEUE.length)return;flushing=true;const batch=QUEUE.slice(0,50);
+ try{const r=await fetch(API,{method:'POST',body:JSON.stringify({records:batch})});const j=await r.json();if(j.ok){QUEUE.splice(0,batch.length);ls.set('chiri-queue',QUEUE)}else if(j.error)toast('記録できませんでした：'+j.error)}catch(e){}
+ flushing=false;if(QUEUE.length)setTimeout(flush,QUEUE.length>50?500:30000)}
+function record(c,m,gr,mode){
+ const s=ST[c.id]||(ST[c.id]={n:0,ok:0,near:0,ng:0,sum:0,name:c.name});s.n++;s[gr]++;s.sum+=m;s.name=c.name;ls.set('chiri-stats',ST);
+ if(!API||!ME)return;QUEUE.push({t:Date.now(),name:ME,id:c.id,pin:c.name,kind:KINDS[c.kind]||'',m,gr:{ok:'正確',near:'惜しい',ng:'要復習'}[gr],mode:mode==='photo'?'写真':'名称'});ls.set('chiri-queue',QUEUE);flush()}
+const missRate=s=>s&&s.n?(s.ng+s.near*.5)/s.n:null;
+function weakList(){return D.pins.map(p=>[p,ST[p.id]]).filter(x=>x[1]&&x[1].n&&(x[1].ng||x[1].near)).sort((a,b)=>missRate(b[1])-missRate(a[1])||b[1].n-a[1].n).slice(0,5)}
+function pickWeighted(pool,k){const w=pool.map(p=>{const r=missRate(ST[p.id]);return r==null?1.5:.3+3*r});const out=[],ps=pool.slice();
+ while(out.length<k&&ps.length){const tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot,i=0;while(x>w[i]&&i<w.length-1){x-=w[i];i++}out.push(ps[i]);ps.splice(i,1);w.splice(i,1)}return out}
+window.addEventListener('online',flush);
 const side=$('#side');
 const grade=m=>m<=100?['ok','正確','v-ok']:m<=300?['near','惜しい','v-near']:['ng','要復習','v-ng'];
 const fmt=m=>m>=1000?(m/1000).toFixed(1)+'km':m+'m';
@@ -146,21 +165,30 @@ function drawPins(){grp.clearLayers();
  if(tab==='data')D.pins.forEach(p=>mk(LLof(p),p.kind,'',p.name))}
 
 map.on('click',e=>{const ll=e.latlng;
- if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));Q.res[Q.i]={g:ll,m,gr:grade(m)[0]};drawPins();
+ if(tab==='quiz'&&Q&&Q.i<Q.list.length&&!Q.res[Q.i]){const c=Q.list[Q.i],m=Math.round(map.distance(ll,LLof(c)));Q.res[Q.i]={g:ll,m,gr:grade(m)[0]};record(c,m,grade(m)[0],Q.mode);drawPins();
   map.fitBounds(L.latLngBounds([ll,LLof(c)]).pad(.4),{maxZoom:17});renderSide()}
  else if(tab==='edit'){E.ll=ll;drawPins();const s=$('#pos');if(s)s.textContent='位置：指定済み（もう一度タップで変更）'}});
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function startQuiz(mode,list){let pool=list||D.pins;if(mode==='photo')pool=pool.filter(p=>p.photo);
+function startQuiz(mode,list,weak){let pool=list||D.pins;if(mode==='photo')pool=pool.filter(p=>p.photo);
  if(!pool.length){toast(mode==='photo'?'写真つきの地点がありません。「地点の登録」で写真を追加してください。':'地点がありません。');return}
- Q={mode,list:shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide()}
+ Q={mode,list:weak?pickWeighted(pool,10):shuffle(pool).slice(0,10),i:0,res:[]};map.setView(HOME,14);drawPins();renderSide()}
 
 function renderSide(){side.innerHTML=tab==='quiz'?quizView():tab==='edit'?editView():dataView();bind()}
 function quizView(){
+ if(API&&(!ME||picking)){
+  if(MERR)return '<h2>名前の一覧を読み込めませんでした</h2><p class="muted">電波の状態を確認して、もう一度試してください。</p><div class="row"><button class="btn pri" data-a="m-retry">再読み込み</button></div>';
+  if(!MEMBERS)return '<h2>名前を選んでください</h2><p class="muted">読み込み中…</p>';
+  return '<h2>名前を選んでください</h2><p class="muted">学習記録をこの名前で残します。次回からは選ばなくて大丈夫です。</p><div class="row">'+
+   (MEMBERS.length?MEMBERS.map(n=>'<button class="btn" data-me="'+esc(n)+'">'+esc(n)+'</button>').join(''):'<p class="muted">名前がまだ登録されていません。管理者に連絡してください。</p>')+'</div>'+
+   (ME?'<div class="row"><button class="btn" data-a="m-cancel">戻る</button></div>':'')}
  if(!Q){const n=D.pins.length,np=D.pins.filter(p=>p.photo).length;
-  return '<h2>位置当てクイズ</h2><p class="muted">名称や写真が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
-  '<div class="row"><button class="btn pri" data-a="q-name">名称から探す（'+n+'地点）</button><button class="btn" data-a="q-photo">写真から探す（'+np+'地点）</button></div>'+
-  '<h3>使い方のヒント</h3><p class="muted">当務ごとに1回。間違えた地点だけを翌日もう一度やると定着が早いです。</p>'}
+  const all=Object.values(ST),tot=all.reduce((a,s)=>a+s.n,0),okc=all.reduce((a,s)=>a+s.ok,0),wl=weakList();
+  return (API?'<p class="muted">記録者：<b>'+esc(ME)+'</b> さん　<button class="btn" style="min-height:36px;padding:4px 10px" data-a="m-change">変更</button>'+(QUEUE.length?'　未送信 '+QUEUE.length+'件':'')+'</p>':'')+
+  '<h2>位置当てクイズ</h2><p class="muted">名称や写真が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
+  '<div class="row"><button class="btn pri" data-a="q-weak">苦手を優先して出題</button><button class="btn" data-a="q-name">ランダムに出題（'+n+'地点）</button><button class="btn" data-a="q-photo">写真から探す（'+np+'地点）</button></div>'+
+  '<h3>自分の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>正確率</div><div><b>'+all.filter(s=>s.n).length+'</b>挑戦した地点</div></div>':'<p class="muted">まだ記録がありません。</p>')+
+  (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+fmt(Math.round(x[1].sum/x[1].n))+'</span></li>').join('')+'</ul>':'')}
  if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const avg=Math.round(Q.res.reduce((s,r)=>s+r.m,0)/Q.res.length);
   const miss=Q.list.map((p,i)=>[p,Q.res[i]]).filter(x=>x[1].gr!=='ok');
   return '<h2>結果</h2><p class="big">平均 '+fmt(avg)+' のずれ</p><div class="stat"><div><b class="v-ok">'+c.ok+'</b>正確</div><div><b class="v-near">'+c.near+'</b>惜しい</div><div><b class="v-ng">'+c.ng+'</b>要復習</div></div>'+
@@ -206,9 +234,9 @@ const dump=()=>JSON.stringify({app:'chiri-tamano',pins:D.pins});
 function keepForm(fn){const v={n:$('#fn')?.value,k:$('#fk')?.value,h:$('#fh')?.value};fn();if($('#fn')){$('#fn').value=v.n||'';$('#fk').value=v.k||'mark';$('#fh').value=v.h||''}}
 
 const A={
- 'q-name':()=>startQuiz('name'),'q-photo':()=>startQuiz('photo'),
+ 'q-name':()=>startQuiz('name'),'q-weak':()=>startQuiz('name',null,true),'m-retry':()=>{MEMBERS=null;renderSide();loadMembers()},'m-change':()=>{picking=true;renderSide();if(!MEMBERS)loadMembers()},'m-cancel':()=>{picking=false;renderSide()},'q-photo':()=>startQuiz('photo'),
  'q-next':()=>{Q.i++;map.setView(HOME,14);drawPins();renderSide()},'q-end':()=>{Q=null;drawPins();renderSide()},
- 'q-again':()=>startQuiz(Q.mode),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
+ 'q-again':()=>startQuiz(Q.mode,null,true),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
  'e-new':()=>{E={id:null,ll:null,photo:null};drawPins();renderSide()},
  'e-nophoto':()=>{E.photo=null;keepForm(renderSide)},
  'e-save':()=>{const name=$('#fn').value.trim();if(!name){toast('名称を入力してください');return}if(!E.ll){toast('地図をタップして位置を指定してください');return}
@@ -225,12 +253,14 @@ const A={
 };
 function bind(){
  side.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
+ side.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{const nm=b.dataset.me;if(nm!==ME){ST={};ls.set('chiri-stats',ST)}ME=nm;ls.set('chiri-me',ME);picking=false;renderSide();loadStats()});
  side.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{const p=D.pins.find(x=>x.id===b.dataset.sel);E={id:p.id,ll:LLof(p),photo:p.photo};drawPins();map.setView(LLof(p),17);renderSide()});
  const fp=$('#fp');if(fp)fp.onchange=()=>{const f=fp.files[0];if(f)readImg(f,800,u=>{E.photo=u;keepForm(renderSide)})};
  const fi=$('#impf');if(fi)fi.onchange=()=>{const f=fi.files[0];if(f)f.text().then(importText)};
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));drawPins();renderSide()});
 drawPins();renderSide();
+if(API){if(!ME)loadMembers();else{loadStats();flush()}}
 }
 </script>
 </body>
