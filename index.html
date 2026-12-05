@@ -102,7 +102,7 @@ const TAMANO=[
  T('t02','玉野市消防署 西分署','fs','玉原3丁目800-4',34.4735895,133.9099998),
  T('t03','玉野市消防署 東分署','fs','山田989-1',34.54819,133.98287),
  T('t04','玉野市役所','fac','宇野1丁目27-1',34.49194,133.946457),
- T('t05','玉野市民病院','fac','宇野2丁目3-1',34.49213,133.94339),
+ T('t05','たまの病院','fac','宇野2丁目1-20',34.493073,133.942505),
  T('t06','玉野警察署','fac','宇野1丁目13-1',34.491703,133.94812),
  T('t07','宇野港管理事務所','mark','宇野1丁目8-9',34.491177,133.949661),
  T('t08','玉野中央病院','fac','築港1丁目15-3',34.49379,133.949478),
@@ -119,6 +119,7 @@ const TAMANO=[
 let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!Array.isArray(D.pins))D={layer:'osm',pins:JSON.parse(JSON.stringify(TAMANO))};
 /* 初期データの位置修正を、まだ手直ししていない端末に反映 */
+{const p=D.pins.find(x=>x.id==='t05');if(p&&p.name==='玉野市民病院'){const t=TAMANO.find(x=>x.id==='t05');Object.assign(p,{name:t.name,hint:t.hint,lat:t.lat,lon:t.lon})}}
 TAMANO.forEach(t=>{const p=D.pins.find(x=>x.id===t.id);if(p&&p.approx&&!t.approx){p.lat=t.lat;p.lon=t.lon;p.approx=false;p.hint=t.hint}});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('この端末に保存できませんでした（容量不足の可能性）')}};
 function toast(msg,undo){const t=$('#toast');t.innerHTML='<div class="toast"><span>'+esc(msg)+'</span>'+(undo?'<button id="undo">元に戻す</button>':'')+'</div>';
