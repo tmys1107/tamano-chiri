@@ -185,8 +185,8 @@ function quizView(){
  if(!Q){const n=D.pins.length,np=D.pins.filter(p=>p.photo).length;
   const all=Object.values(ST),tot=all.reduce((a,s)=>a+s.n,0),okc=all.reduce((a,s)=>a+s.ok,0),wl=weakList();
   return (API?'<p class="muted">記録者：<b>'+esc(ME)+'</b> さん　<button class="btn" style="min-height:36px;padding:4px 10px" data-a="m-change">変更</button>'+(QUEUE.length?'　未送信 '+QUEUE.length+'件':'')+'</p>':'')+
-  '<h2>位置当てクイズ</h2><p class="muted">名称や写真が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
-  '<div class="row"><button class="btn pri" data-a="q-weak">苦手を優先して出題</button><button class="btn" data-a="q-name">ランダムに出題（'+n+'地点）</button><button class="btn" data-a="q-photo">写真から探す（'+np+'地点）</button></div>'+
+  '<h2>位置当てクイズ</h2><p class="muted">地点の名称が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
+  '<div class="row"><button class="btn pri" data-a="q-weak">苦手を優先して出題</button><button class="btn" data-a="q-name">ランダムに出題（'+n+'地点）</button></div>'+
   '<h3>自分の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>正確率</div><div><b>'+all.filter(s=>s.n).length+'</b>挑戦した地点</div></div>':'<p class="muted">まだ記録がありません。</p>')+
   (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+fmt(Math.round(x[1].sum/x[1].n))+'</span></li>').join('')+'</ul>':'')}
  if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const avg=Math.round(Q.res.reduce((s,r)=>s+r.m,0)/Q.res.length);
@@ -209,10 +209,8 @@ function editView(){const p=D.pins.find(x=>x.id===E.id);
  '<label class="f">名称<input id="fn" value="'+esc(p?p.name:'')+'" placeholder="例：〇〇スーパー、消火栓 No.5"></label>'+
  '<label class="f">種別<select id="fk">'+Object.entries(KINDS).map(([k,v])=>'<option value="'+k+'"'+((p?p.kind:'mark')===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
  '<label class="f">ヒント・所在地<input id="fh" value="'+esc(p?p.hint:'')+'" placeholder="例：県道沿い、〇〇の向かい"></label>'+
- '<label class="f">写真（写真クイズ用・任意）<input type="file" id="fp" accept="image/*"></label>'+
- (E.photo?'<img class="photo" alt="登録写真" src="'+esc(E.photo)+'"><button class="btn" data-a="e-nophoto">写真を外す</button>':'')+
  '<div class="row"><button class="btn pri" data-a="e-save">保存</button>'+(p?'<button class="btn" data-a="e-del">削除</button><button class="btn" data-a="e-new">新規に切替</button>':'')+'</div>'+
- '<h3>登録済み（'+D.pins.length+'）</h3><ul class="list">'+D.pins.map(x=>'<li><button data-sel="'+esc(x.id)+'">'+esc(x.name)+'</button><span class="tag">'+esc(KINDS[x.kind]||'目標物')+(x.approx?'・要確認':'')+(x.photo?'・写真':'')+'</span></li>').join('')+'</ul>'}
+ '<h3>登録済み（'+D.pins.length+'）</h3><ul class="list">'+D.pins.map(x=>'<li><button data-sel="'+esc(x.id)+'">'+esc(x.name)+'</button><span class="tag">'+esc(KINDS[x.kind]||'目標物')+(x.approx?'・要確認':'')+'</span></li>').join('')+'</ul>'}
 
 function dataView(){
  return '<h2>データ</h2><p class="muted">データはこの端末のブラウザに保存されます。後輩に渡すときはファイルで書き出して送り、相手が読み込みます。</p>'+
