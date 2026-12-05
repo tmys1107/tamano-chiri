@@ -154,7 +154,7 @@ function pickWeighted(pool,k){const w=pool.map(p=>{const r=missRate(ST[p.id]);re
  while(out.length<k&&ps.length){const tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot,i=0;while(x>w[i]&&i<w.length-1){x-=w[i];i++}out.push(ps[i]);ps.splice(i,1);w.splice(i,1)}return out}
 window.addEventListener('online',flush);
 const side=$('#side');
-const grade=m=>m<=100?['ok','正確','v-ok']:m<=300?['near','惜しい','v-near']:['ng','要復習','v-ng'];
+const grade=m=>m<=200?['ok','正確','v-ok']:m<=500?['near','惜しい','v-near']:['ng','要復習','v-ng'];
 const fmt=m=>m>=1000?(m/1000).toFixed(1)+'km':m+'m';
 const LLof=p=>L.latLng(p.lat,p.lon);
 
@@ -191,7 +191,7 @@ function quizView(){
  if(!Q){const n=D.pins.length,np=D.pins.filter(p=>p.photo).length;
   const all=Object.values(ST),tot=all.reduce((a,s)=>a+s.n,0),okc=all.reduce((a,s)=>a+s.ok,0),wl=weakList();
   return (API?'<p class="muted">記録者：<b>'+esc(ME)+'</b> さん　<button class="btn" style="min-height:36px;padding:4px 10px" data-a="m-change">変更</button>'+(QUEUE.length?'　未送信 '+QUEUE.length+'件':'')+'</p>':'')+
-  '<h2>位置当てクイズ</h2><p class="muted">地点の名称が出たら、地図上の位置をタップ。100m以内で「正確」、300m以内で「惜しい」。1回10問。</p>'+
+  '<h2>位置当てクイズ</h2><p class="muted">地点の名称が出たら、地図上の位置をタップ。200m以内で「正確」、500m以内で「惜しい」、1問30秒。1回10問。</p>'+
   '<div class="row"><button class="btn pri" data-a="q-weak">苦手を優先して出題</button><button class="btn" data-a="q-name">ランダムに出題（'+n+'地点）</button></div>'+
   '<h3>自分の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>正確率</div><div><b>'+all.filter(s=>s.n).length+'</b>挑戦した地点</div></div>':'<p class="muted">まだ記録がありません。</p>')+
   (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+(x[1].d?fmt(Math.round(x[1].sum/x[1].d)):'—')+'</span></li>').join('')+'</ul>':'')}
