@@ -330,7 +330,7 @@ function drawAreas(){TG.clearLayers();POLY={};if(!AREAS||!TQ)return;const c=tcur
   if(st||TQ.mode==='study')pg.bindTooltip(a.n,{permanent:true,direction:'center',className:'alabel'});
   pg.on('click',e=>{if(L.DomEvent)L.DomEvent.stopPropagation(e);tapArea(a,e.latlng)})})}
 function flash(id,cb){const pg=POLY[id];if(!pg){cb&&cb();return}let k=0;const t=setInterval(()=>{pg.setStyle({fillColor:'#e5322d',fillOpacity:k%2?.15:.6,color:'#e5322d',weight:3});if(++k>5){clearInterval(t);cb&&cb()}},220)}
-let TBG='none';
+let TBG='photo';
 function tLayers(){const el=$('#layers');el.innerHTML=[['none','白地図'],['photo','航空写真（道が見える）']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
  el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TBG=b.dataset.tl;Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);tLayers()})}
 function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);document.body.classList.add('tq');tLayers()}
@@ -341,7 +341,7 @@ async function startTQ(mode){try{await loadAreas()}catch(e){toast('境界デー�
  const list=mode==='puzzle'?shuffle(pool):mode==='study'?[]:shuffle(pool).slice(0,10);
  TQ={mode,list,i:0,st:{},res:[],t0:Date.now(),wait:false,done:false};hideTiles();
  const b=L.latLngBounds?L.latLngBounds(pool.map(a=>a.c)):null;if(b&&map.fitBounds)map.fitBounds(b,{padding:[20,20]});
- drawAreas();renderSide();if(mode==='puzzle')TQ.tm=setInterval(()=>{const el=$('#qno');if(el&&TQ&&!TQ.done)el.textContent=tProg()},1000)}
+ drawAreas();renderSide();if(mode==='choice')focusArea(tcur());if(mode==='puzzle')TQ.tm=setInterval(()=>{const el=$('#qno');if(el&&TQ&&!TQ.done)el.textContent=tProg()},1000)}
 const mmss=s=>Math.floor(s/60)+'分'+String(s%60).padStart(2,'0')+'秒';
 const tProg=()=>TQ.mode==='puzzle'?'残り '+(TQ.list.length-TQ.i)+'区域・'+mmss(Math.round((Date.now()-TQ.t0)/1000)):(TQ.i+1)+' / '+TQ.list.length+'問';
 function tRecord(c,ok,m){record({id:'area-'+c.id,name:c.n,kind:'area'},ok?0:m,ok?'ok':'ng',TQ.mode==='choice'?'町名4択':TQ.mode==='puzzle'?'パズル':'町位置',Math.round((Date.now()-(TQ.q0||TQ.t0))/1000))}
@@ -354,7 +354,8 @@ function tChoose(n){if(!TQ||TQ.wait||TQ.mode!=='choice')return;const c=tcur(),ok
 function showTRes(ok,msg){const el=$('#res'),last=TQ.i+1>=TQ.list.length,c=tcur();
  el.innerHTML='<div class="v '+(ok?'ok':'ng')+'">'+(ok?'○ 正解':'× 不正解')+'</div><div class="d">'+esc(c.n)+'（'+esc(c.a)+'管内）'+(msg?'<br>'+esc(msg):'')+'</div><button id="resnext">'+(last?'結果を見る':'次の問題')+'</button>';
  el.hidden=false;$('#resnext').onclick=e=>{e.stopPropagation();tNext()};updQ()}
-function tNext(){$('#res').hidden=true;TQ.i++;TQ.wait=false;TQ.q0=Date.now();if(TQ.i>=TQ.list.length){TQ.done=true;clearInterval(TQ.tm);TQ.sec=Math.round((Date.now()-TQ.t0)/1000)}drawAreas();renderSide()}
+function focusArea(a){if(!a||!map.fitBounds)return;map.fitBounds(L.latLngBounds(a.p.flat()),{maxZoom:15,padding:[70,70]})}
+function tNext(){$('#res').hidden=true;TQ.i++;TQ.wait=false;TQ.q0=Date.now();if(TQ.i>=TQ.list.length){TQ.done=true;clearInterval(TQ.tm);TQ.sec=Math.round((Date.now()-TQ.t0)/1000)}drawAreas();renderSide();if(TQ.mode==='choice'&&!TQ.done)focusArea(tcur())}
 function endTQ(){if(!TQ)return;clearInterval(TQ.tm);TQ=null;TG.clearLayers();$('#res').hidden=true;showTiles();drawPins();renderSide()}
 function tChoices(c){const same=AREAS.filter(a=>a.id!==c.id&&a.a===c.a),other=AREAS.filter(a=>a.id!==c.id);const pick=shuffle(same.length>=3?same:other).slice(0,3).map(a=>a.n);return shuffle(pick.concat(c.n))}
 function tqBar(){const b=$('#qbar'),c=tcur();b.hidden=false;
