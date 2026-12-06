@@ -62,7 +62,7 @@ body:not(.admin) nav{display:none}
 .side .seg button[aria-pressed=true]{background:var(--red-soft);border-color:transparent;color:var(--red)}
 .side .seg button[data-fc="*"],.side .seg button[data-fa="*"]{background:none;color:var(--sub);border:1px dashed var(--line)}
 body.inq .side{display:none}
-body.tq #map{background:light-dark(#ffffff,#0f1318)}body.tq #layers{visibility:hidden}
+body.tq #map{background:light-dark(#ffffff,#0f1318)}body.tq #layers{visibility:visible}
 .qch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.qch:empty{display:none}.qch button{min-height:48px;border:1px solid var(--line);background:var(--soft);border-radius:12px;font-weight:700;font-size:15px}.qch button.right{background:color-mix(in srgb,var(--ok) 20%,transparent);border-color:var(--ok)}
 .leaflet-tooltip.alabel{background:none;border:0;box-shadow:none;padding:0;font-size:11px;font-weight:700;color:#111827;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.leaflet-tooltip.alabel::before{display:none}
 #qbar{position:relative}.qstop{position:absolute;right:4px;top:4px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:99px;padding:4px 14px;min-height:36px;font-size:13px;font-weight:700}
@@ -330,7 +330,10 @@ function drawAreas(){TG.clearLayers();POLY={};if(!AREAS||!TQ)return;const c=tcur
   if(st||TQ.mode==='study')pg.bindTooltip(a.n,{permanent:true,direction:'center',className:'alabel'});
   pg.on('click',e=>{if(L.DomEvent)L.DomEvent.stopPropagation(e);tapArea(a,e.latlng)})})}
 function flash(id,cb){const pg=POLY[id];if(!pg){cb&&cb();return}let k=0;const t=setInterval(()=>{pg.setStyle({fillColor:'#e5322d',fillOpacity:k%2?.15:.6,color:'#e5322d',weight:3});if(++k>5){clearInterval(t);cb&&cb()}},220)}
-function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));document.body.classList.add('tq')}
+let TBG='none';
+function tLayers(){const el=$('#layers');el.innerHTML=[['none','白地図'],['photo','航空写真（道が見える）']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
+ el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TBG=b.dataset.tl;Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);tLayers()})}
+function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);document.body.classList.add('tq');tLayers()}
 function showTiles(){document.body.classList.remove('tq');setLayer(D.layer&&LAYERS[D.layer]?D.layer:'osm')}
 async function startTQ(mode){try{await loadAreas()}catch(e){toast('境界データを読み込めませんでした');return}
  let pool=AREAS.filter(a=>!F.areas||F.areas.includes(a.a));if(!pool.length){toast('出題範囲（管轄）を選んでください');return}
