@@ -252,7 +252,7 @@ function quizView(){if(TQ&&TQ.done)return tqView();
   const areaChips='<div class="seg">'+['本署','西分署','東分署'].map(a=>'<button data-fa="'+a+'" aria-pressed="'+(!F.areas||F.areas.includes(a))+'">'+a+'管内</button>').join('')+'</div>';
   const step=(no,t)=>'<div class="step"><span>'+no+'</span>'+t+'</div>';
   let h=(API?'<p class="muted who">記録者：<b>'+esc(ME)+'</b> さん<button class="link" data-a="m-change">変更</button>'+(QUEUE.length?'　未送信 '+QUEUE.length+'件':'')+'</p>':'')+
-  step('1','何を練習する？')+'<div class="modes"><button data-md="pt" aria-pressed="'+(md==='pt')+'"><b>施設の位置</b><small>病院・学校・コンビニなどの場所を地図で答える</small></button><button data-md="town" aria-pressed="'+(md==='town')+'"><b>町名・区域</b><small>町丁目の位置と名前、管轄の境目を覚える</small></button></div>'+
+  step('1','何を練習する？')+'<div class="modes"><button data-md="pt" aria-pressed="'+(md==='pt')+'"><b>目標物</b><small>病院・学校・コンビニなどの場所を地図で答える</small></button><button data-md="town" aria-pressed="'+(md==='town')+'"><b>行政区分</b><small>町丁目の位置と名前、管轄の境目を覚える</small></button></div>'+
   step('2','どこの管内？')+areaChips;
   if(md==='pt'){
    h+=step('3','どの種類？')+'<details class="cats"'+(F.cats?' open':'')+'><summary>'+(F.cats?F.cats.length+'種類を選択中':'すべての種類')+'（タップで絞り込み）</summary><div class="seg">'+cats.map(k=>'<button data-fc="'+k+'" aria-pressed="'+(!F.cats||F.cats.includes(k))+'">'+KINDS[k]+'</button>').join('')+'<button data-fc="*">'+(F.cats?'すべて選択':'すべて外す')+'</button></div></details>'+
@@ -262,7 +262,7 @@ function quizView(){if(TQ&&TQ.done)return tqView();
    '<p class="muted">名称が出たら地図の位置をタップ。200m以内で「正確」、500m以内で「惜しい」。</p>';
   }else{
    h+=step('3','どの問題？')+'<div class="tmodes">'+[['t-tap','町の位置を答える','町名が出たら、その区域をタップ（10問）'],['t-choice','区域の町名を4択','赤く光る区域の町名を選ぶ（10問）'],['t-puzzle','パズル',''+(nArea||'全')+'区域をすべて埋める・タイム計測'],['t-study','管轄の色分けを見る','本署・西分署・東分署を色分けして表示（学習用）']].map((x,i)=>'<button class="'+(i===0?'pri':'')+'" data-a="'+x[0]+'"><b>'+x[1]+'</b><small>'+x[2]+'</small></button>').join('')+'</div>'+
-   '<p class="muted">背景は文字のない航空写真です（白地図にも切り替え可）。境界：e-Stat 国勢調査2020年 小地域境界データを加工して作成。</p>';
+   '<p class="muted">背景は地図の下で「航空写真・道路地図（OSM）・白地図」から選べます。道路地図は町名の文字が出るため、答えが見えることがあります。境界：e-Stat 国勢調査2020年 小地域境界データを加工して作成。</p>';
   }
   return h+'<h3>自分の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>正確率</div><div><b>'+all.filter(s=>s.n).length+'</b>挑戦した問題</div></div>':'<p class="muted">まだ記録がありません。</p>')+
   (wl.length?'<h3>苦手な地点</h3><ul class="list">'+wl.map(x=>'<li><span>'+esc(x[0].name)+'</span><span class="muted">'+(x[1].ng+x[1].near)+'/'+x[1].n+'回ミス・平均'+(x[1].d?fmt(Math.round(x[1].sum/x[1].d)):'—')+'</span></li>').join('')+'</ul>':'')}
@@ -356,9 +356,9 @@ function drawAreas(){TG.clearLayers();POLY={};if(!AREAS||!TQ)return;const c=tcur
   pg.on('click',e=>{if(L.DomEvent)L.DomEvent.stopPropagation(e);tapArea(a,e.latlng)})})}
 function flash(id,cb){const pg=POLY[id];if(!pg){cb&&cb();return}let k=0;const t=setInterval(()=>{pg.setStyle({fillColor:'#e5322d',fillOpacity:k%2?.15:.6,color:'#e5322d',weight:3});if(++k>5){clearInterval(t);cb&&cb()}},220)}
 let TBG='photo';
-function tLayers(){const el=$('#layers');el.innerHTML=[['none','白地図'],['photo','航空写真（道が見える）']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
- el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TBG=b.dataset.tl;Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);tLayers()})}
-function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(TBG==='photo')LAYERS.photo[1].addTo(map);document.body.classList.add('tq');tLayers()}
+function tLayers(){const el=$('#layers');el.innerHTML=[['photo','航空写真'],['osm','道路地図（OSM）'],['none','白地図']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
+ el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TBG=b.dataset.tl;Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(LAYERS[TBG])LAYERS[TBG][1].addTo(map);tLayers()})}
+function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(LAYERS[TBG])LAYERS[TBG][1].addTo(map);document.body.classList.add('tq');tLayers()}
 function showTiles(){document.body.classList.remove('tq');setLayer(D.layer&&LAYERS[D.layer]?D.layer:'osm')}
 async function startTQ(mode){try{await loadAreas()}catch(e){toast('境界データを読み込めませんでした');return}
  let pool=AREAS.filter(a=>!F.areas||F.areas.includes(a.a));if(!pool.length){toast('出題範囲（管轄）を選んでください');return}
@@ -385,7 +385,7 @@ function endTQ(){if(!TQ)return;clearInterval(TQ.tm);TQ=null;TG.clearLayers();$('
 function tChoices(c){const same=AREAS.filter(a=>a.id!==c.id&&a.a===c.a),other=AREAS.filter(a=>a.id!==c.id);const pick=shuffle(same.length>=3?same:other).slice(0,3).map(a=>a.n);return shuffle(pick.concat(c.n))}
 function tqBar(){const b=$('#qbar'),c=tcur();b.hidden=false;
  if(TQ.mode==='study'){$('#qkind').textContent='管轄の色分け';$('#qno').textContent='';$('#qname').innerHTML='<span style="color:#e5322d">■</span>本署　<span style="color:#2563eb">■</span>西分署　<span style="color:#059669">■</span>東分署';$('#qname').style.fontSize='18px';$('#qch').innerHTML='';return}
- $('#qname').style.fontSize='';$('#qkind').textContent=TQ.mode==='choice'?'町名4択':TQ.mode==='puzzle'?'パズル':'町の位置';$('#qno').textContent=tProg();
+ $('#qname').style.fontSize='';$('#qkind').textContent='行政区分・'+(TQ.mode==='choice'?'町名4択':TQ.mode==='puzzle'?'パズル':'町の位置');$('#qno').textContent=tProg();
  if(TQ.mode==='choice'){$('#qname').textContent='赤い区域の町名は？';if(!TQ.ch||TQ.chi!==TQ.i){TQ.ch=tChoices(c);TQ.chi=TQ.i}
   $('#qch').innerHTML=TQ.ch.map(n=>'<button data-tc="'+esc(n)+'"'+(TQ.wait&&n===c.n?' class="right"':'')+'>'+esc(n)+'</button>').join('');$('#qch').querySelectorAll('[data-tc]').forEach(x=>x.onclick=()=>tChoose(x.dataset.tc))}
  else{$('#qname').textContent=c.n;$('#qch').innerHTML=''}}
