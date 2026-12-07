@@ -59,8 +59,12 @@ body:not(.admin) nav{display:none}
 .side h3{font-size:13px;margin:18px 0 8px;color:var(--sub);font-weight:700;letter-spacing:.04em}
 .side .seg+.seg{margin-top:6px}
 .side .seg button{min-height:38px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--sub);font-weight:700;transition:background .15s,color .15s,border-color .15s}
-.side .seg button[aria-pressed=true]{background:var(--red-soft);border-color:transparent;color:var(--red)}
-.side .seg button[data-fc="*"],.side .seg button[data-fa="*"]{background:none;color:var(--sub);border:1px dashed var(--line)}
+.side .seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.side .seg button small{font-weight:400;font-size:11px;opacity:.8;margin-left:4px}
+.side .seg.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.side .seg.four button{padding:6px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-height:50px;justify-content:center}.side .seg.four button small{margin:0}
+.tmodes button[aria-pressed=true]{border-color:var(--red);background:var(--red-soft)}.tmodes button[aria-pressed=true] b{color:var(--red)}
+.homebtn{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;color:inherit;min-height:44px}
+.stepnote{font-weight:400;font-size:12px;color:var(--sub);margin-left:2px}
 body.inq .side,body.inq header{display:none}
 @media(max-width:600px){body.inq #map{height:64vh}}
 body:not(.home) .mapnote{display:none}
@@ -122,7 +126,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:14px}
 </style>
 </head>
 <body>
-<header><div class="hd"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div><h1>玉野市 地理トレーニング</h1><p>地水利・目標物の位置当て</p></div>
+<header><div class="hd"><button class="homebtn" id="home" aria-label="ホームへ"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><div><h1>玉野市 地理トレーニング</h1><p>地水利・目標物の位置当て</p></div></button>
   <nav role="tablist">
     <button role="tab" data-tab="quiz" aria-selected="true">クイズ</button>
     <button role="tab" data-tab="edit" aria-selected="false">地点の登録</button>
@@ -131,7 +135,7 @@ details summary{cursor:pointer;color:var(--sub);font-size:14px}
 </header>
 <main class="app">
 <section class="mapcard">
-  <div id="qbar" hidden><button class="qstop" id="qstop">中断</button><span class="tag" id="qkind"></span><span class="muted" id="qno"></span><p id="qname"></p><div id="qch" class="qch"></div></div>
+  <div id="qbar" hidden><button class="qstop" id="qstop">やめる</button><span class="tag" id="qkind"></span><span class="muted" id="qno"></span><p id="qname"></p><div id="qch" class="qch"></div></div>
   <div id="timer" hidden><div class="tline"><span>残り時間</span><b id="tsec">30秒</b></div><div class="prog tprog"><b id="tbar"></b></div></div>
   <div class="mapwrap"><div id="map" aria-label="玉野市の地図"></div><div id="res" hidden></div><button id="tconf" hidden>この区域で回答</button></div>
   <div class="mapfoot"><div class="seg" id="layers"></div>
@@ -215,9 +219,10 @@ async function geocodeAll(){if(G.run)return;applyGeo();const list=[...new Set(D.
  try{localStorage.setItem(GKEY,JSON.stringify(GEO))}catch(e){}
  applyGeo();save();G.run=false;drawPins();renderSide()}
 function geoProg(){const el=$('#gprog');if(el)el.textContent=G.run?'位置データを取得中… '+G.done+' / '+G.todo:''}
-let F=ls.get('chiri-filter',{cats:null,areas:null}),MODE=ls.get('chiri-mode','pt');
+let F=ls.get('chiri-filter',{cats:null,areas:null}),MODE=ls.get('chiri-mode','pt'),TMODE=ls.get('chiri-tmode','tap');if(F.areas&&F.areas.length!==1)F.areas=null;if(F.cats&&!F.cats.length)F.cats=null;
 /* 概略位置（住所検索で町名・丁目までしか分からなかった地点）は正誤判定がずれるので出題しない */
-const poolF=()=>D.pins.filter(p=>hasLL(p)&&!p.approx&&(!F.cats||F.cats.includes(p.kind))&&(!F.areas||!p.area||F.areas.includes(p.area)));
+const poolWith=(cats,areas)=>D.pins.filter(p=>hasLL(p)&&!p.approx&&(!cats||cats.includes(p.kind))&&(!areas||!p.area||areas.includes(p.area)));
+const poolF=()=>poolWith(F.cats,F.areas);
 /* 苦手度：直近3回を7割、通算を3割で見る（最近正解が続けば苦手から抜ける） */
 const SC={ok:0,near:.5,ng:1};
 const missRate=s=>{if(!s||!s.n)return null;const all=(s.ng+s.near*.5)/s.n,h=(s.h||[]).slice(-3);return h.length?.7*h.reduce((a,g)=>a+(SC[g]??1),0)/h.length+.3*all:all};
@@ -279,20 +284,24 @@ function quizView(){if(TQ&&TQ.done)return tqView();
  if(!Q){const n=poolF().length,cats=Object.keys(KINDS).filter(k=>D.pins.some(p=>p.kind===k&&hasLL(p))),nArea=(AREAS||[]).filter(a=>!F.areas||F.areas.includes(a.a)).length;
   const md=MODE,isA=id=>String(id).startsWith('area-'),all=Object.entries(ST).filter(([id])=>md==='town'?isA(id):!isA(id)).map(x=>x[1]),tot=all.reduce((a,s)=>a+s.n,0),okc=all.reduce((a,s)=>a+s.ok,0),
    wl=md==='town'?Object.entries(ST).filter(([id,s])=>isA(id)&&s.n&&missRate(s)>=.25).sort((a,b)=>missRate(b[1])-missRate(a[1])).slice(0,5).map(([id,s])=>[{name:s.name},s]):weakList();
-  const areaChips='<div class="seg">'+['本署','西分署','東分署'].map(a=>'<button data-fa="'+a+'" aria-pressed="'+(!F.areas||F.areas.includes(a))+'">'+a+'管内</button>').join('')+'</div>';
+  const aCnt=a=>md==='town'?(AREAS?AREAS.filter(x=>!a||x.a===a).length+'区域':''):poolWith(F.cats,a?[a]:null).length+'地点';
+  const areaChips='<div class="seg four">'+[['*','すべて'],['本署','本署'],['西分署','西分署'],['東分署','東分署']].map(([k,t])=>'<button data-fa="'+k+'" aria-pressed="'+(k==='*'?!F.areas:!!(F.areas&&F.areas[0]===k))+'">'+t+'<small>'+aCnt(k==='*'?null:k)+'</small></button>').join('')+'</div>';
   const step=(no,t)=>'<div class="step"><span>'+no+'</span>'+t+'</div>';
   let h=(API?'<p class="muted who">記録者：<b>'+esc(ME)+'</b> さん<button class="link" data-a="m-change">変更</button>'+(QUEUE.length?'　未送信 '+QUEUE.length+'件':'')+'</p>':'')+
   step('1','何を練習する？')+'<div class="modes"><button data-md="pt" aria-pressed="'+(md==='pt')+'"><b>目標物</b><small>病院・学校・コンビニなどの場所を地図で答える</small></button><button data-md="town" aria-pressed="'+(md==='town')+'"><b>行政区分</b><small>町丁目の位置と名前、管轄の境目を覚える</small></button></div>'+
   step('2','どこの管内？')+areaChips;
+  const sel=TMODE,tm={tap:['町の位置を答える','町名が出たら、その区域をタップ','町名が出たら区域をタップ・10問'],choice:['区域の町名を4択','赤く光る区域の町名を選ぶ','赤い区域の町名を4択・10問'],puzzle:['パズル','管内の区域をすべて埋める・タイム計測',(nArea||'全')+'区域をすべて埋める']};
   if(md==='pt'){
-   h+=step('3','どの種類？')+'<details class="cats"'+(F.cats?' open':'')+'><summary>'+(F.cats?F.cats.length+'種類を選択中':'すべての種類')+'（タップで絞り込み）</summary><div class="seg">'+cats.map(k=>'<button data-fc="'+k+'" aria-pressed="'+(!F.cats||F.cats.includes(k))+'">'+KINDS[k]+'</button>').join('')+'<button data-fc="*">'+(F.cats?'すべて選択':'すべて外す')+'</button></div></details>'+
+   h+=step('3','どの種類？<small class="stepnote">複数選べます</small>')+'<div class="seg"><button data-fc="*" aria-pressed="'+!F.cats+'">すべて</button>'+cats.map(k=>'<button data-fc="'+k+'" aria-pressed="'+!!(F.cats&&F.cats.includes(k))+'">'+KINDS[k]+'<small>'+poolWith([k],F.areas).length+'</small></button>').join('')+'</div>'+
    '<p class="muted" id="gprog">'+(G.run?'位置データを取得中… '+G.done+' / '+G.todo:'')+'</p>'+
    '<button class="go" data-a="q-weak"><b>スタート</b><small>'+n+'地点から10問・1問30秒・苦手を多めに</small></button>'+
    '<button class="link block" data-a="q-name">苦手に関係なくランダムに出題する</button>'+
    '<p class="muted">名称が出たら地図の位置をタップ。200m以内で「正確」、500m以内で「惜しい」。</p>';
   }else{
-   h+=step('3','どの問題？')+'<div class="tmodes">'+[['t-tap','町の位置を答える','町名が出たら、その区域をタップ（10問）'],['t-choice','区域の町名を4択','赤く光る区域の町名を選ぶ（10問）'],['t-puzzle','パズル',''+(nArea||'全')+'区域をすべて埋める・タイム計測'],['t-study','管轄の色分けを見る','本署・西分署・東分署を色分けして表示（学習用）']].map((x,i)=>'<button class="'+(i===0?'pri':'')+'" data-a="'+x[0]+'"><b>'+x[1]+'</b><small>'+x[2]+'</small></button>').join('')+'</div>'+
-   '<p class="muted">背景は地図の下で「航空写真・道路地図（OSM）・白地図」から選べます。道路地図は町名の文字が出るため、答えが見えることがあります。境界：e-Stat 国勢調査2020年 小地域境界データを加工して作成。</p>';
+   h+=step('3','どの問題？')+'<div class="tmodes">'+Object.entries(tm).map(([k,x])=>'<button data-tm="'+k+'" aria-pressed="'+(sel===k)+'"><b>'+x[0]+'</b><small>'+x[1]+'</small></button>').join('')+'</div>'+
+   '<button class="go" data-a="t-go"><b>スタート</b><small>'+tm[sel][2]+'</small></button>'+
+   '<button class="link block" data-a="t-study">管轄の色分けを見る（学習用）</button>'+
+   '<p class="muted">背景は地図の下で切り替えられます。道路地図（OSM）は町名の文字が出るので、答えを隠したいときは航空写真か白地図にしてください。境界：e-Stat 国勢調査2020年 小地域境界データを加工して作成。</p>';
   }
   const town=md==='town';
   return h+'<h3>'+(town?'行政区分':'目標物')+'の学習状況</h3>'+(tot?'<div class="stat"><div><b>'+tot+'</b>回答数</div><div><b>'+Math.round(okc/tot*100)+'%</b>'+(town?'正解率':'正確率')+'</div><div><b>'+all.filter(s=>s.n).length+'</b>'+(town?'挑戦した町':'挑戦した地点')+'</div></div>':'<p class="muted">まだ記録がありません。</p>')+
@@ -300,8 +309,8 @@ function quizView(){if(TQ&&TQ.done)return tqView();
  if(Q.i>=Q.list.length){const c={ok:0,near:0,ng:0};Q.res.forEach(r=>c[r.gr]++);const ans=Q.res.filter(r=>!r.to),avg=ans.length?Math.round(ans.reduce((s,r)=>s+r.m,0)/ans.length):null,to=Q.res.length-ans.length;
   const miss=Q.list.map((p,i)=>[p,Q.res[i],i]).filter(x=>x[1].gr!=='ok');
   return '<h2>結果</h2><p class="big">'+(avg==null?'全問時間切れ':'平均 '+fmt(avg)+' のずれ')+'</p>'+(to?'<p class="muted">時間切れ '+to+'問</p>':'')+'<div class="stat"><div><b class="v-ok">'+c.ok+'</b>正確</div><div><b class="v-near">'+c.near+'</b>惜しい</div><div><b class="v-ng">'+c.ng+'</b>要復習</div></div>'+
-  (miss.length?'<h3>復習する地点</h3><p class="muted">タップすると地図でその地点を表示します。</p><ul class="list full">'+miss.map(x=>'<li><button class="fly" data-fly="'+x[2]+'">'+esc(x[0].name)+'</button><span class="muted">'+(x[1].to?'時間切れ':fmt(x[1].m))+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')+
-  '<div class="row">'+(miss.length?'<button class="btn pri" data-a="q-miss">間違えた地点だけもう一度</button>':'')+'<button class="btn" data-a="q-again">新しく10問</button><button class="btn" data-a="q-end">最初の画面へ</button></div>'}
+  '<div class="row">'+(miss.length?'<button class="btn pri" data-a="q-miss">間違えた地点だけもう一度</button>':'')+'<button class="btn" data-a="q-again">新しく10問</button><button class="btn" data-a="q-end">ホームへ</button></div>'+
+  (miss.length?'<h3>復習する地点</h3><p class="muted">タップすると地図でその地点を表示します。</p><ul class="list full">'+miss.map(x=>'<li><button class="fly" data-fly="'+x[2]+'">'+esc(x[0].name)+'</button><span class="muted">'+(x[1].to?'時間切れ':fmt(x[1].m))+'</span></li>').join('')+'</ul>':'<p>全問正確です。</p>')}
  const c=Q.list[Q.i],r=Q.res[Q.i];
  let h='<div class="prog"><b style="width:'+(Q.i/Q.list.length*100)+'%"></b></div>';
  if(Q.mode==='photo'){h+='<img class="photo" alt="出題写真" src="'+esc(c.photo)+'">';h+=r?'<p class="big">'+esc(c.name)+'</p>':'<p class="big">この場所はどこ？</p>'}
@@ -337,7 +346,7 @@ const dump=()=>JSON.stringify({app:'chiri-tamano',pins:D.pins});
 function keepForm(fn){const v={n:$('#fn')?.value,k:$('#fk')?.value,h:$('#fh')?.value};fn();if($('#fn')){$('#fn').value=v.n||'';$('#fk').value=v.k||'mark';$('#fh').value=v.h||''}}
 
 const A={
- 't-tap':()=>startTQ('tap'),'t-choice':()=>startTQ('choice'),'t-puzzle':()=>startTQ('puzzle'),'t-study':()=>startTQ('study'),'t-again':()=>{const m=TQ.mode;endTQ();startTQ(m)},'t-miss':()=>{const m=TQ.mode,ms=TQ.list.filter((a,i)=>TQ.res[i]&&!TQ.res[i].ok);endTQ();startTQ(m,ms)},'t-end':()=>endTQ(),
+ 't-go':()=>startTQ(TMODE),'t-tap':()=>startTQ('tap'),'t-choice':()=>startTQ('choice'),'t-puzzle':()=>startTQ('puzzle'),'t-study':()=>startTQ('study'),'t-again':()=>{const m=TQ.mode;endTQ();startTQ(m)},'t-miss':()=>{const m=TQ.mode,ms=TQ.list.filter((a,i)=>TQ.res[i]&&!TQ.res[i].ok);endTQ();startTQ(m,ms)},'t-end':()=>endTQ(),
  'q-name':()=>startQuiz('name'),'q-weak':()=>startQuiz('name',null,true),'m-retry':()=>{MEMBERS=null;renderSide();loadMembers()},'m-change':()=>{picking=true;renderSide();if(!MEMBERS)loadMembers()},'m-cancel':()=>{picking=false;renderSide()},'q-photo':()=>startQuiz('photo'),
  'q-next':()=>{Q.i++;drawPins();renderSide();if(Q.i<Q.list.length){homeView();startTimer()}else resultView()},'q-end':()=>{clearInterval(tmr);$('#timer').hidden=true;Q=null;drawPins();renderSide()},
  'q-again':()=>startQuiz(Q.mode,null,true),'q-miss':()=>startQuiz(Q.mode,Q.list.filter((p,i)=>Q.res[i].gr!=='ok')),
@@ -362,8 +371,9 @@ function bind(){
  side.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
  side.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{MODE=b.dataset.md;ls.set('chiri-mode',MODE);if(MODE==='town')loadAreas().then(renderSide).catch(()=>{});renderSide()});
  side.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const k=b.dataset.fc,all=Object.keys(KINDS).filter(x=>D.pins.some(p=>p.kind===x&&hasLL(p)));
-  if(k==='*'){F.cats=F.cats?null:[]}else{let c=F.cats?F.cats.slice():all.slice();c=c.includes(k)?c.filter(x=>x!==k):c.concat(k);F.cats=c.length===all.length?null:c}ls.set('chiri-filter',F);renderSide()});
- side.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{const k=b.dataset.fa,all=['本署','西分署','東分署'];if(k==='*'){F.areas=F.areas?null:[];ls.set('chiri-filter',F);renderSide();return}let c=F.areas?F.areas.slice():all.slice();c=c.includes(k)?c.filter(x=>x!==k):c.concat(k);F.areas=c.length===all.length?null:c;ls.set('chiri-filter',F);renderSide()});
+  if(k==='*')F.cats=null;else{let c=F.cats?F.cats.slice():[];c=c.includes(k)?c.filter(x=>x!==k):c.concat(k);F.cats=!c.length||c.length===all.length?null:c}ls.set('chiri-filter',F);renderSide()});
+ side.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{TMODE=b.dataset.tm;ls.set('chiri-tmode',TMODE);renderSide()});
+ side.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{const k=b.dataset.fa;F.areas=k==='*'?null:[k];ls.set('chiri-filter',F);renderSide()});
  side.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{const nm=b.dataset.me;if(nm!==ME){ST={};ls.set('chiri-stats',ST)}
   if(BAD.length){QUEUE.forEach(x=>{if(BAD.includes(x.name))x.name=nm});BAD=[];ls.set('chiri-queue',QUEUE)}
   ME=nm;ls.set('chiri-me',ME);picking=false;renderSide();loadStats();flush()});
@@ -396,8 +406,8 @@ function drawAreas(){TG.clearLayers();POLY={};$('#tconf').hidden=!(TQ&&TQ.sel&&!
   if(st||TQ.mode==='study')pg.bindTooltip(a.n,{permanent:true,direction:'center',className:'alabel'});
   pg.on('click',e=>{if(L.DomEvent)L.DomEvent.stopPropagation(e);tapArea(a,e.latlng)})});updLabels()}
 function flash(id,cb){const pg=POLY[id];if(!pg){cb&&cb();return}let k=0;const t=setInterval(()=>{pg.setStyle({fillColor:'#e5322d',fillOpacity:k%2?.15:.6,color:'#e5322d',weight:3});if(++k>5){clearInterval(t);cb&&cb()}},220)}
-let TBG='photo';
-function tLayers(){const el=$('#layers');el.innerHTML=[['photo','航空写真'],['osm','道路地図（OSM）'],['none','白地図']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
+let TBG='osm';
+function tLayers(){const el=$('#layers');el.innerHTML=[['osm','道路地図（OSM）'],['photo','航空写真'],['none','白地図']].map(x=>'<button data-tl="'+x[0]+'" aria-pressed="'+(TBG===x[0])+'">'+x[1]+'</button>').join('');
  el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TBG=b.dataset.tl;Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(LAYERS[TBG])LAYERS[TBG][1].addTo(map);tLayers()})}
 function hideTiles(){Object.values(LAYERS).forEach(l=>map.removeLayer(l[1]));if(LAYERS[TBG])LAYERS[TBG][1].addTo(map);document.body.classList.add('tq');tLayers()}
 function showTiles(){document.body.classList.remove('tq');setLayer(D.layer&&LAYERS[D.layer]?D.layer:'osm')}
@@ -434,11 +444,11 @@ function tqBar(){const b=$('#qbar'),c=tcur();b.hidden=false;
  else{$('#qname').textContent=c.n;$('#qch').innerHTML=''}}
 function tqView(){const n=TQ.res.length,ok=TQ.res.filter(r=>r.ok).length,miss=TQ.list.filter((a,i)=>TQ.res[i]&&!TQ.res[i].ok);
  return '<h2>結果</h2><p class="big">'+ok+' / '+n+' 正解</p>'+(TQ.mode==='puzzle'?'<p class="muted">完成までの時間 '+mmss(TQ.sec||0)+'</p>':'')+
- (miss.length?'<h3>間違えた町</h3><p class="muted">タップすると地図でその町を表示します。</p><ul class="list full">'+miss.map(a=>'<li><button class="fly" data-tfly="'+esc(a.id)+'">'+esc(a.n)+'</button><span class="muted">'+esc(a.a)+'管内</span></li>').join('')+'</ul>':'<p>全問正解です。</p>')+
- '<div class="row">'+(miss.length&&(TQ.mode==='tap'||TQ.mode==='choice')?'<button class="btn pri" data-a="t-miss">間違えた町だけもう一度</button><button class="btn" data-a="t-again">新しく10問</button>':'<button class="btn pri" data-a="t-again">もう一度</button>')+'<button class="btn" data-a="t-end">最初の画面へ</button></div>'}
+ '<div class="row">'+(miss.length&&(TQ.mode==='tap'||TQ.mode==='choice')?'<button class="btn pri" data-a="t-miss">間違えた町だけもう一度</button><button class="btn" data-a="t-again">新しく10問</button>':'<button class="btn pri" data-a="t-again">もう一度</button>')+'<button class="btn" data-a="t-end">ホームへ</button></div>'+
+ (miss.length?'<h3>間違えた町</h3><p class="muted">タップすると地図でその町を表示します。</p><ul class="list full">'+miss.map(a=>'<li><button class="fly" data-tfly="'+esc(a.id)+'">'+esc(a.n)+'</button><span class="muted">'+esc(a.a)+'管内</span></li>').join('')+'</ul>':'<p>全問正解です。</p>')}
 
-$('#qstop').onclick=()=>{if(TQ)endTQ();else A['q-end']()};
-drawPins();renderSide();geocodeAll();
+const goHome=()=>{if(TQ)endTQ();if(Q)A['q-end']();scrollTo(0,0)};$('#qstop').onclick=goHome;$('#home').onclick=goHome;
+drawPins();renderSide();geocodeAll();if(MODE==='town')loadAreas().then(renderSide).catch(()=>{});
 if(API){if(!ME)loadMembers();else{loadStats();flush()}}
 }
 </script>
