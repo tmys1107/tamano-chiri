@@ -60,6 +60,7 @@
 - 元データ：三宅さんがGmail（件名【AI】地水利テスト用）に送った Excel/Word（病院・歯科編、施設一覧1・2、危険物7箇所）
 
 ## 未解決・TODO
+- [ ] 印刷版（`tools/print_puzzle.py`）に主要道路を入れる（ユーザー依頼 2026-12-11）。OSMのOverpass APIで国道・県道（highway=trunk/primary/secondary/tertiary、範囲 34.42,133.85〜34.60,134.05）を取得 → `data/roads.json` に保存 → 境界より細い灰色の線で描画。生活道路は入れない（境界と紛れるため）。claude.aiの作業環境からは overpass-api.de に接続できないので、PC（Claude Code）で実施するか、claude.ai側で許可ドメインに追加してから
 - [ ] Apps Scriptのデプロイ → URLを `index.html` の `const API=''` に設定（三宅さんがPCで作業予定）
 - [ ] 地点データをスプレッドシートの「地点」シートで一元管理し、全員に配布（現状は端末ごとのlocalStorage）
 - [ ] 学習推移（日ごとの正確率・平均秒数）の表示
