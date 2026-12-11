@@ -38,14 +38,7 @@ def small(a):
     r = main_ring(a); la = [p[0] for p in r]; lo = [p[1] for p in r]
     return math.hypot((max(la)-min(la))*111, (max(lo)-min(lo))*91) < 1.05
 
-INSETS = {
-    "本署": [["宇野1丁目","宇野2丁目","宇野3丁目","宇野4丁目","宇野5丁目","宇野7丁目","宇野8丁目","築港1丁目","築港2丁目"],
-             ["東紅陽台1丁目","東紅陽台2丁目"]],
-    "西分署": [["日比1丁目","日比3丁目","日比4丁目","日比5丁目","明神町","羽根崎町","御崎1丁目","御崎2丁目","向日比1丁目"],
-              ["玉2丁目","玉4丁目","奥玉1丁目","玉1丁目"],
-              ["和田4丁目","和田5丁目","和田6丁目"]],
-    "東分署": [],
-}
+INSETS = {}  # 拡大図なし（分かりづらいとの意見で廃止）
 def clusters(targets, sta):
     by = {a["n"]: a for a in targets}
     return [[by[n] for n in g] for g in INSETS.get(sta, [])]  # noqa
