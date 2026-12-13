@@ -178,10 +178,10 @@ def page(pdf, sta, answer):
     targets = [a for a in A if a["a"] == sta]
     num = number(targets)
     fig = plt.figure(figsize=(8.27, 11.69))
-    title = f"行政区分パズル　{sta}管内" + ("　【解答】" if answer else "")
+    title = f"行政区分問題　{sta}管内" + ("　【解答】" if answer else "")
     fig.text(0.06, 0.957, title, fontsize=17, fontweight="bold", color=RED if answer else "#111")
-    fig.text(0.06, 0.937, f"地図の番号の町名（町丁目）を答えなさい。全{len(targets)}区域　灰色は他の管内　★は署所" + ("　赤い破線の範囲は拡大図に番号あり" if INSETS.get(sta) else ""),
-             fontsize=9, color="#444")
+
+
     if not answer:
         fy = 0.912
         fig.text(0.06, fy, "実施日　　　月　　　日", fontsize=10)
@@ -210,8 +210,8 @@ def page(pdf, sta, answer):
             fig.text(x + 0.032, y, a["n"], fontsize=9.5, va="baseline")
         fig.add_artist(plt.Line2D([x + 0.03, x + cw - 0.015], [y - 0.004, y - 0.004],
                                   lw=0.5, color="#888"))
-    fig.text(0.94, 0.018, "出典：e-Stat 国勢調査2020 小地域境界を加工　玉野市消防 地理トレーニング",
-             fontsize=6.5, color="#888", ha="right")
+
+
     pdf.savefig(fig); plt.close(fig)
 
 with PdfPages(OUT) as pdf:
